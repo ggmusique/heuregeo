@@ -7,6 +7,7 @@ import { StatsCharts } from "../components/stats/StatsCharts";
 import { Button } from "../components/ui/Button";
 import type { Patron, Mission, Acompte } from "../types/entities";
 import type { NormalizedHistorique, HistoriqueRow } from "../types/bilan";
+import { sumResteAPercevoir } from "../lib/bilanHistory";
 
 interface Props {
   // État
@@ -218,11 +219,8 @@ export const HistoriqueTab = ({
           );
           const caTotal = missionsTotal.reduce((s, m) => s + (m.montant || 0), 0);
 
-          // Total impayés (using filtered list to exclude deleted-mission rows)
-          const totalImpayes = filteredImpayes.reduce(
-            (s: number, r: HistoriqueRow) => s + Number(r.ca_brut_periode || 0),  // ✅ au lieu de reste_a_percevoir
-            0
-          );
+          // Total impayés : restes réels (CA − acomptes déjà alloués), comme la liste.
+          const totalImpayes = sumResteAPercevoir(filteredImpayes);
 
           // Dernier acompte
           const acomptesFiltres = listeAcomptes.filter(
@@ -263,8 +261,8 @@ export const HistoriqueTab = ({
               <div
                 className={`p-4 rounded-[20px] border flex items-center justify-between ${
                   totalImpayes > 0
-                    ? "bg-orange-500/10 border-orange-500/30"
-                    : "bg-green-500/10 border-green-500/30"
+                    ? "bg-[var(--color-accent-orange)]/10 border-[var(--color-accent-orange)]/30"
+                    : "bg-[var(--color-accent-green)]/10 border-[var(--color-accent-green)]/30"
                 }`}
               >
                 <div>
@@ -273,7 +271,7 @@ export const HistoriqueTab = ({
                   </p>
                   <p
                     className={`text-2xl font-black ${
-                      totalImpayes > 0 ? "text-orange-300" : "text-green-300"
+                      totalImpayes > 0 ? "text-[var(--color-accent-orange)]" : "text-[var(--color-accent-green)]"
                     }`}
                   >
                     {formatEuro(totalImpayes)}
@@ -287,23 +285,23 @@ export const HistoriqueTab = ({
               {/* Semaines payées / impayées */}
               <div className="grid grid-cols-2 gap-3">
                 <div
-                  className="p-4 rounded-[20px] border bg-green-900/20 border-green-500/20"
+                  className="p-4 rounded-[20px] border bg-[var(--color-accent-green)]/10 border-[var(--color-accent-green)]/20"
                 >
                   <p className="text-[9px] font-black uppercase opacity-50 tracking-widest mb-1">
                     Semaines payées
                   </p>
-                  <p className="text-2xl font-black text-green-300 amount-safe">
+                  <p className="text-2xl font-black text-[var(--color-accent-green)] amount-safe">
                     {filteredPayes.length} ✅
                   </p>
                 </div>
 
                 <div
-                  className="p-4 rounded-[20px] border bg-orange-900/20 border-orange-500/20"
+                  className="p-4 rounded-[20px] border bg-[var(--color-accent-orange)]/10 border-[var(--color-accent-orange)]/20"
                 >
                   <p className="text-[9px] font-black uppercase opacity-50 tracking-widest mb-1">
                     Semaines impayées
                   </p>
-                  <p className="text-2xl font-black text-orange-300">
+                  <p className="text-2xl font-black text-[var(--color-accent-orange)]">
                     {filteredImpayes.length} 🟠
                   </p>
                 </div>
@@ -312,13 +310,13 @@ export const HistoriqueTab = ({
               {/* Dernier acompte */}
               {dernierAcompte && (
                 <div
-                  className="p-4 rounded-[20px] border flex items-center justify-between bg-cyan-900/20 border-cyan-500/20"
+                  className="p-4 rounded-[20px] border flex items-center justify-between bg-[var(--color-accent-cyan)]/10 border-[var(--color-accent-cyan)]/20"
                 >
                   <div>
                     <p className="text-[9px] font-black uppercase opacity-50 tracking-widest mb-1">
                       Dernier acompte reçu
                     </p>
-                    <p className="text-xl font-black text-cyan-300 amount-safe">
+                    <p className="text-xl font-black text-[var(--color-accent-cyan)] amount-safe">
                       {formatEuro(dernierAcompte.montant)}
                     </p>
                     <p className="text-[10px] opacity-50 mt-1">
@@ -380,7 +378,7 @@ export const HistoriqueTab = ({
           {/* Liste impayés */}
           {historiqueTab === "impayes" && (
             <div
-              className="p-4 rounded-[25px] border border-orange-500/20 bg-orange-500/5 backdrop-blur-card"
+              className="p-4 rounded-[25px] border border-[var(--color-accent-orange)]/20 bg-[var(--color-accent-orange)]/5 backdrop-blur-card"
             >
               {filteredImpayes.length === 0 ? (
                 <div className="text-center py-6">
@@ -403,7 +401,7 @@ export const HistoriqueTab = ({
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="text-lg font-black text-orange-400 amount-safe">
+                        <p className="text-lg font-black text-[var(--color-accent-orange)] amount-safe">
                           {formatEuro(Number(row.reste_a_percevoir || 0))}
                         </p>
                         <p className="text-[9px] uppercase opacity-40 tracking-wider">
@@ -413,17 +411,12 @@ export const HistoriqueTab = ({
                     </div>
                   ))}
 
-                  <div className="pt-2 border-t border-orange-500/20 flex justify-between items-center px-2">
+                  <div className="pt-2 border-t border-[var(--color-accent-orange)]/20 flex justify-between items-center px-2">
                     <p className="text-[10px] font-black uppercase opacity-60">
                       Total
                     </p>
-                    <p className="text-xl font-black text-orange-400 amount-safe">
-                      {formatEuro(
-                        filteredImpayes.reduce(
-                          (s: number, r: HistoriqueRow) => s + Number(r.reste_a_percevoir || 0),
-                          0
-                        )
-                      )}
+                    <p className="text-xl font-black text-[var(--color-accent-orange)] amount-safe">
+                      {formatEuro(sumResteAPercevoir(filteredImpayes))}
                     </p>
                   </div>
                 </div>
@@ -434,7 +427,7 @@ export const HistoriqueTab = ({
           {/* Liste payés */}
           {historiqueTab === "payes" && (
             <div
-              className="p-4 rounded-[25px] border border-green-500/20 bg-green-500/5 backdrop-blur-card"
+              className="p-4 rounded-[25px] border border-[var(--color-accent-green)]/20 bg-[var(--color-accent-green)]/5 backdrop-blur-card"
             >
               {filteredPayes.length === 0 ? (
                 <div className="text-center py-6">
@@ -459,7 +452,7 @@ export const HistoriqueTab = ({
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="text-lg font-black text-green-400 amount-safe">
+                        <p className="text-lg font-black text-[var(--color-accent-green)] amount-safe">
                           {formatEuro(Number(row.ca_brut_periode || 0))}
                         </p>
                         <p className="text-[9px] opacity-40">

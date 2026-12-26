@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildAllocByWeek, normalizeHistoriqueRows, splitHistoriqueRows } from "../../lib/bilanHistory.ts";
+import { buildAllocByWeek, normalizeHistoriqueRows, splitHistoriqueRows, sumResteAPercevoir } from "../../lib/bilanHistory.ts";
 
 test("buildAllocByWeek agrège les montants par semaine", () => {
   const out = buildAllocByWeek([
@@ -23,6 +23,18 @@ test("normalizeHistoriqueRows recalcul reste/paye pour lignes non payées", () =
   assert.equal(normalized[0].paye, false);
   assert.equal(normalized[1].reste_a_percevoir, 0);
   assert.equal(normalized[1].paye, true);
+});
+
+test("sumResteAPercevoir additionne les restes après acompte partiel", () => {
+  const rows = [
+    { periode_index: 49, patron_id: "p1", paye: false, ca_brut_periode: 245, periode_value: "49" },
+    { periode_index: 50, patron_id: "p1", paye: false, ca_brut_periode: 402.5, periode_value: "50" },
+    { periode_index: 51, patron_id: "p1", paye: false, ca_brut_periode: 621.25, periode_value: "51" },
+    { periode_index: 52, patron_id: "p1", paye: false, ca_brut_periode: 96.25, periode_value: "52" },
+  ];
+  const normalized = normalizeHistoriqueRows(rows, { 49: 187.5 }, () => "SYN");
+  const { impayes } = splitHistoriqueRows(normalized);
+  assert.equal(sumResteAPercevoir(impayes), 1177.5);
 });
 
 test("splitHistoriqueRows sépare impayés et payés", () => {

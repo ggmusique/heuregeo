@@ -27,6 +27,12 @@ export function normalizeHistoriqueRows(
   });
 }
 
+export function sumResteAPercevoir(
+  rows: Array<{ reste_a_percevoir?: number | string | null }> = []
+): number {
+  return rows.reduce((sum, row) => sum + (Number(row.reste_a_percevoir) || 0), 0);
+}
+
 export function splitHistoriqueRows(rows: HistoriqueRow[] = []): NormalizedHistorique {
   const impayes = rows
     .filter((r) => r.paye === false)
