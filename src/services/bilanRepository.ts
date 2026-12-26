@@ -27,24 +27,28 @@ export async function fetchLatestBilanStatus({ periodeType, periodeValue, patron
   return (data && data[0]) || null;
 }
 
-export async function fetchWeeklyBilansHistory({ patronId }: { patronId: string }): Promise<BilanRow[]> {
-  const { data, error } = await supabase
+export async function fetchWeeklyBilansHistory({ patronId }: { patronId: string | null }): Promise<BilanRow[]> {
+  let query = supabase
     .from(TABLE)
     .select("id, periode_type, periode_value, periode_index, patron_id, paye, date_paiement, reste_a_percevoir, ca_brut_periode, acompte_consomme, created_at")
-    .eq("patron_id", patronId)
     .eq("periode_type", "semaine")
     .order("periode_index", { ascending: false });
 
+  if (patronId) query = query.eq("patron_id", patronId);
+
+  const { data, error } = await query;
   if (error) throw error;
   return (data || []) as BilanRow[];
 }
 
-export async function fetchAcompteAllocationsByPatron({ patronId }: { patronId: string }): Promise<AcompteAllocation[]> {
-  const { data, error } = await supabase
+export async function fetchAcompteAllocationsByPatron({ patronId }: { patronId: string | null }): Promise<AcompteAllocation[]> {
+  let query = supabase
     .from("acompte_allocations")
-    .select("periode_index, amount")
-    .eq("patron_id", patronId);
+    .select("patron_id, periode_index, amount");
 
+  if (patronId) query = query.eq("patron_id", patronId);
+
+  const { data, error } = await query;
   if (error) throw error;
   return (data || []) as AcompteAllocation[];
 }
@@ -142,7 +146,7 @@ export async function fetchWeeklyAcompteMetrics({ patronId, weekNum, debutPeriod
   const pairs = [allocsCetteSemaineRes, allocsJusquaRes, allocsAvantRes, allocsCreatedInPeriodRes, acomptesCumulesRes, acomptesPeriodeRes];
   for (const r of pairs) if (r.error) throw r.error;
 
-  const allocsCetteSemaine = (allocsCetteSemaineRes.data || []) as AcompteAllocation[];
+  const allocsCetteSemaine = (allocsCetteSemaineRes.data || []) as unknown as AcompteAllocation[];
   const allocAcompteDates = [...new Set(
     allocsCetteSemaine.map((a) => a.acomptes?.date_acompte).filter(Boolean)
   )] as string[];

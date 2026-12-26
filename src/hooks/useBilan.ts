@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { getCurrentUserOrNull } from "../services/authService";
 import { normalizeBilanForWrite, computeStatutPaye, computeStatutSolde, computeConsommeCettePeriode, computeWeeklyAcompteState, computeStandardAcompteState } from "../lib/bilanEngine";
 import { fetchWeeklyBilansHistory, fetchAcompteAllocationsByPatron, fetchWeeklyAcompteMetrics, fetchBilanByPeriodAndPatron, insertBilanRow, updateBilanRowById } from "../services/bilanRepository";
-import { buildAllocByWeek, normalizeHistoriqueRows, splitHistoriqueRows } from "../lib/bilanHistory";
+import { buildAllocByPatronWeek, buildAllocByWeek, normalizeHistoriqueRows, splitHistoriqueRows } from "../lib/bilanHistory";
 import { PERIOD_TYPES } from "../constants/bilanPeriods";
 import { computePeriodeIndex, computePeriodDates, buildGroupedData } from "../lib/bilanPeriods";
 import { logBilanError } from "../utils/bilanLogger";
@@ -381,13 +381,14 @@ export function useBilan({
 
   const fetchHistoriqueBilans = useCallback(
     async (patronId: string | null = null): Promise<HistoriqueData> => {
-      const pId = effectivePatronId(patronId);
+      const scopedPatronId =
+        patronId && patronId !== GLOBAL_PATRON_ID ? patronId : null;
       try {
         const user = await getCurrentUserOrNull();
         if (!user) return { impayes: [], payes: [], all: [] };
-        const data = await fetchWeeklyBilansHistory({ patronId: pId });
-        const allocs = await fetchAcompteAllocationsByPatron({ patronId: pId });
-        const rows = normalizeHistoriqueRows(data, buildAllocByWeek(allocs), resolvePatronNom);
+        const data = await fetchWeeklyBilansHistory({ patronId: scopedPatronId });
+        const allocs = await fetchAcompteAllocationsByPatron({ patronId: scopedPatronId });
+        const rows = normalizeHistoriqueRows(data, buildAllocByPatronWeek(allocs), resolvePatronNom);
         return splitHistoriqueRows(rows);
       } catch {
         triggerAlert?.("Erreur chargement historique");

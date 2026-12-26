@@ -72,15 +72,15 @@ export const formatDateFR = (iso: string): string => {
     return "-";
   }
 
-  const parts = iso.split("-");
+  // Accepte YYYY-MM-DD et les timestamps Postgres (YYYY-MM-DDTHH:mm:ss...).
+  const datePart = iso.trim().slice(0, 10);
+  const parts = datePart.split("-");
 
-  // Vérifie que ça ressemble bien à YYYY-MM-DD
-  if (parts.length !== 3) {
+  if (parts.length !== 3 || parts[0].length !== 4 || parts[1].length !== 2 || parts[2].length !== 2) {
     return "-";
   }
 
-  // reverse => [DD, MM, YYYY]
-  return parts.reverse().join("/");
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
 };
 
 /**

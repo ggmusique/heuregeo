@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildAllocByWeek, normalizeHistoriqueRows, splitHistoriqueRows, sumResteAPercevoir } from "../../lib/bilanHistory.ts";
+import { buildAllocByPatronWeek, buildAllocByWeek, normalizeHistoriqueRows, splitHistoriqueRows, sumResteAPercevoir } from "../../lib/bilanHistory.ts";
 
 test("buildAllocByWeek agrège les montants par semaine", () => {
   const out = buildAllocByWeek([
@@ -10,6 +10,28 @@ test("buildAllocByWeek agrège les montants par semaine", () => {
   ]);
   assert.equal(out[10], 75);
   assert.equal(out[11], 40);
+});
+
+test("buildAllocByPatronWeek sépare les mêmes semaines de deux patrons", () => {
+  const out = buildAllocByPatronWeek([
+    { patron_id: "syn", periode_index: 49, amount: 187.5 },
+    { patron_id: "michel", periode_index: 49, amount: 40 },
+  ]);
+  assert.equal(out["syn:49"], 187.5);
+  assert.equal(out["michel:49"], 40);
+});
+
+test("normalizeHistoriqueRows n'applique pas l'acompte d'un autre patron", () => {
+  const rows = [
+    { periode_index: 49, patron_id: "syn", paye: false, ca_brut_periode: 245, periode_value: "49" },
+    { periode_index: 49, patron_id: "michel", paye: false, ca_brut_periode: 100, periode_value: "49" },
+  ];
+  const alloc = buildAllocByPatronWeek([
+    { patron_id: "syn", periode_index: 49, amount: 187.5 },
+  ]);
+  const normalized = normalizeHistoriqueRows(rows, alloc, (id) => id);
+  assert.equal(normalized[0].reste_a_percevoir, 57.5);
+  assert.equal(normalized[1].reste_a_percevoir, 100);
 });
 
 test("normalizeHistoriqueRows recalcul reste/paye pour lignes non payées", () => {

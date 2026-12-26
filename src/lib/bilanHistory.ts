@@ -8,9 +8,21 @@ export function buildAllocByWeek(allocs: AcompteAllocation[] = []): Record<numbe
   }, {});
 }
 
+export function patronWeekAllocKey(patronId: string | null | undefined, periodeIndex: number): string {
+  return `${patronId ?? ""}:${periodeIndex}`;
+}
+
+export function buildAllocByPatronWeek(allocs: AcompteAllocation[] = []): Record<string, number> {
+  return allocs.reduce((acc: Record<string, number>, a: AcompteAllocation) => {
+    const key = patronWeekAllocKey(a?.patron_id, a?.periode_index);
+    acc[key] = (acc[key] || 0) + (parseFloat(a?.amount as string) || 0);
+    return acc;
+  }, {});
+}
+
 export function normalizeHistoriqueRows(
   rows: BilanRow[] = [],
-  allocByWeek: Record<number, number> = {},
+  allocByWeek: Record<string | number, number> = {},
   resolvePatronNom: (id: string | null | undefined) => string = () => "Inconnu"
 ): HistoriqueRow[] {
   return rows.map((r) => {
@@ -20,7 +32,8 @@ export function normalizeHistoriqueRows(
     }
 
     const ca = parseFloat(r.ca_brut_periode as string || "0");
-    const alloue = allocByWeek[r.periode_index] || 0;
+    const compositeKey = patronWeekAllocKey(r.patron_id, r.periode_index);
+    const alloue = allocByWeek[compositeKey] ?? allocByWeek[r.periode_index] ?? 0;
     const resteReel = Math.max(0, ca - alloue);
     const payeNormalise = resteReel <= 0.01;
     return { ...r, patron_nom, paye: payeNormalise, reste_a_percevoir: resteReel };

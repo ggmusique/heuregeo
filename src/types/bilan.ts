@@ -36,6 +36,7 @@ export interface BilanRowForRepair {
 
 /** Ligne de la table `acompte_allocations`. */
 export interface AcompteAllocation {
+  patron_id?: string | null;
   periode_index: number;
   amount: number | string;
   created_at?: string | null;
