@@ -1,9 +1,29 @@
 import React, { useEffect, useState, Children } from "react";
 import { supabase } from "../../services/supabase";
 import { Button } from "../ui/Button";
+import { GlassCard } from "../ui/GlassCard";
 
 interface Props {
   children: React.ReactElement;
+}
+
+function authErrorMessage(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error ?? "");
+  const lower = raw.toLowerCase();
+
+  if (lower.includes("invalid login credentials")) {
+    return "Email ou mot de passe incorrect.";
+  }
+  if (lower.includes("user already registered")) {
+    return "Un compte existe déjà avec cet email.";
+  }
+  if (lower.includes("email not confirmed")) {
+    return "Confirmez votre email avant de vous connecter.";
+  }
+  if (lower.includes("password")) {
+    return "Le mot de passe doit contenir au moins 6 caractères.";
+  }
+  return "Connexion impossible. Vérifiez vos informations et réessayez.";
 }
 
 export default function AuthGate({ children }: Props) {
@@ -59,11 +79,11 @@ export default function AuthGate({ children }: Props) {
     if (mode === "signup") {
       const trimmedEmail = email.trim();
       if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-        setMsg("❌ Adresse email invalide. Saisissez un email complet (ex : nom@domaine.fr).");
+        setMsg("Adresse email invalide. Saisissez un email complet (ex : nom@domaine.fr).");
         return;
       }
       if (password.length < 6) {
-        setMsg("❌ Le mot de passe doit contenir au moins 6 caractères.");
+        setMsg("Le mot de passe doit contenir au moins 6 caractères.");
         return;
       }
     }
@@ -74,7 +94,7 @@ export default function AuthGate({ children }: Props) {
       if (mode === "signup") {
         const { error } = await supabase.auth.signUp({ email: email.trim(), password });
         if (error) throw error;
-        setMsg("✅ Compte créé. Vérifie tes emails si confirmation activée.");
+        setMsg("Compte créé. Vous pouvez maintenant vous connecter.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,
@@ -82,15 +102,11 @@ export default function AuthGate({ children }: Props) {
         });
         if (error) throw error;
       }
-    } catch (e: any) {
-      setMsg("❌ " + (e?.message || "Erreur auth"));
+    } catch (e: unknown) {
+      setMsg(authErrorMessage(e));
     } finally {
       setLoading(false);
     }
-  };
-
-  const logout = async () => {
-    await supabase.auth.signOut();
   };
 
   if (loading || !minDelayDone) {
@@ -118,52 +134,82 @@ export default function AuthGate({ children }: Props) {
   }
 
   if (!session) {
+    const isSignup = mode === "signup";
+
     return (
       <div data-testid="login-form" className="min-h-screen flex items-center justify-center p-6 bg-[var(--color-bg)] text-[var(--color-text)]">
-        <div className="w-full max-w-md rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-          <h2 className="text-2xl font-black mb-2">Connexion</h2>
-          <p className="text-sm text-[var(--color-text-muted)] mb-6">
-            (RLS actif: il faut être connecté)
-          </p>
+        <GlassCard color="violet" padding="lg" className="w-full max-w-md">
+          <div className="text-center mb-6">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--color-accent-violet)]/20 border border-[var(--color-border-violet)] flex items-center justify-center mx-auto mb-3">
+              <span className="text-xl">⏱</span>
+            </div>
+            <h1 className="text-2xl font-black tracking-tight">Tracko</h1>
+            <h2 className="text-lg font-bold mt-3">{isSignup ? "Créer un compte" : "Connexion"}</h2>
+            <p className="text-sm text-[var(--color-text-muted)] mt-2">
+              {isSignup
+                ? "Créez votre espace pour suivre vos heures, bilans et acomptes."
+                : "Connectez-vous pour accéder à vos heures, bilans et acomptes."}
+            </p>
+          </div>
 
-          <form onSubmit={handleAuth}>
-            <input
-              className="w-full mb-3 p-3 rounded-xl bg-[var(--color-field)] border border-[var(--color-border)] text-[var(--color-text)] text-base"
-              placeholder="Email"
-              type="email"
-              name="email"
-              id="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="username"
-            />
-            
-            <input
-              className="w-full mb-4 p-3 rounded-xl bg-[var(--color-field)] border border-[var(--color-border)] text-[var(--color-text)] text-base"
-              placeholder="Mot de passe"
-              type="password"
-              name="password"
-              id="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete={
-                mode === "signup" ? "new-password" : "current-password"
-              }
-            />
+          <form onSubmit={handleAuth} className="space-y-4">
+            <div>
+              <label htmlFor="email" className="block text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
+                Email
+              </label>
+              <input
+                className="w-full p-3 rounded-xl bg-[var(--color-field)] border border-[var(--color-border)] text-[var(--color-text)] text-base"
+                placeholder="votre@email.com"
+                type="email"
+                name="email"
+                id="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="username"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="password" className="block text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
+                Mot de passe
+              </label>
+              <input
+                className="w-full p-3 rounded-xl bg-[var(--color-field)] border border-[var(--color-border)] text-[var(--color-text)] text-base"
+                placeholder="••••••••"
+                type="password"
+                name="password"
+                id="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete={isSignup ? "new-password" : "current-password"}
+              />
+              {isSignup && (
+                <p className="text-[10px] text-[var(--color-text-dim)] mt-1">Minimum 6 caractères</p>
+              )}
+            </div>
 
             <Button variant="primary" fullWidth loading={loading} disabled={loading} type="submit">
-              {mode === "signup" ? "Créer un compte" : "Se connecter"}
+              {isSignup ? "Créer un compte" : "Se connecter"}
             </Button>
           </form>
 
-          <Button variant="ghost" fullWidth onClick={() => setMode(mode === "login" ? "signup" : "login")}>
-            {mode === "login" ? "Créer un compte" : "J'ai déjà un compte"}
+          <Button
+            variant="ghost"
+            fullWidth
+            onClick={() => {
+              setMode(isSignup ? "login" : "signup");
+              setMsg("");
+            }}
+          >
+            {isSignup ? "J'ai déjà un compte" : "Créer un compte"}
           </Button>
 
-          {msg && <p className="mt-4 text-sm">{msg}</p>}
-        </div>
+          {msg && (
+            <p className="mt-4 text-sm text-[var(--color-text-muted)]">{msg}</p>
+          )}
+        </GlassCard>
       </div>
     );
   }

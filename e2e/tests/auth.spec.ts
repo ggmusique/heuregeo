@@ -29,7 +29,7 @@ test.describe("Authentification", () => {
 
     // Doit afficher un message d'erreur (pas de crash). AuthGate affiche un
     // texte dans le formulaire sans role="alert".
-    const msg = page.locator('[data-testid="login-form"] p').filter({ hasText: /❌|invalid|invalide|erreur/i }).first();
+    const msg = page.locator('[data-testid="login-form"] p').filter({ hasText: /incorrect|invalid|invalide|erreur|impossible/i }).first();
     await expect(msg).toBeVisible({ timeout: 8_000 });
   });
 

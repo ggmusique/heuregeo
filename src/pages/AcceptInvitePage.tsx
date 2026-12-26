@@ -176,7 +176,7 @@ export function AcceptInvitePage({ token }: AcceptInvitePageProps) {
               Ce lien d&apos;invitation n&apos;est plus valide (expiré après 7 jours ou déjà utilisé).
             </p>
             <p className="text-[var(--color-text-muted)] text-sm">
-              Demandez à votre employeur de vous renvoyer une invitation depuis HeurGeo.
+              Demandez à votre employeur de vous renvoyer une invitation depuis Tracko.
             </p>
           </div>
         </div>
