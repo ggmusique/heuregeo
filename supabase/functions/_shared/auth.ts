@@ -33,6 +33,7 @@ export function getAllowedOrigins(): string[] {
     return envOrigins.split(",").map((o) => o.trim()).filter(Boolean);
   }
   return [
+    "https://heuregeov4-6.vercel.app",
     "https://heuregeo.vercel.app",
     "https://www.heuregeo.com",
     "https://heuregeo.com",

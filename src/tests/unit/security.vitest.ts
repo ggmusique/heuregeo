@@ -352,6 +352,7 @@ describe("send-patron-invite — logique binding token→caller", () => {
 // ═════════════════════════════════════════════════════════════════════════════
 describe("send-planning-email — validation paramètres", () => {
   const ALLOWED_ORIGINS = [
+    "https://heuregeov4-6.vercel.app",
     "https://heuregeo.vercel.app",
     "https://heuregeo.com",
     "http://localhost:5173",
@@ -385,6 +386,7 @@ describe("send-planning-email — validation paramètres", () => {
   });
 
   it("accepte une URL de l'app", () => {
+    expect(isOriginAllowed("https://heuregeov4-6.vercel.app/patron/semaine/2026-01")).toBe(true);
     expect(isOriginAllowed("https://heuregeo.vercel.app/patron/semaine/2026-01")).toBe(true);
   });
 
@@ -393,6 +395,7 @@ describe("send-planning-email — validation paramètres", () => {
   });
 
   it("rejette une URL qui tente d'usurper le domaine", () => {
+    expect(isOriginAllowed("https://heuregeov4-6.vercel.app.evil.com")).toBe(false);
     expect(isOriginAllowed("https://heuregeo.vercel.app.evil.com")).toBe(false);
   });
 
@@ -408,6 +411,7 @@ describe("send-planning-email — validation paramètres", () => {
 describe("validateOrigin — protection phishing", () => {
   // Reproduit la logique de validateOrigin depuis _shared/auth.ts
   const ALLOWED = [
+    "https://heuregeov4-6.vercel.app",
     "https://heuregeo.vercel.app",
     "https://heuregeo.com",
     "http://localhost:5173",
@@ -425,10 +429,12 @@ describe("validateOrigin — protection phishing", () => {
   }
 
   it.each([
+    ["https://heuregeov4-6.vercel.app/accept-invite?token=abc", true],
     ["https://heuregeo.vercel.app/page", true],
     ["https://heuregeo.com/accept-invite?token=abc", true],
     ["http://localhost:5173/dev", true],
     ["https://evil.com", false],
+    ["https://heuregeov4-6.vercel.app.evil.com", false],
     ["https://heuregeo.vercel.app.evil.com", false],
     ["javascript:alert(1)", false],
     ["", false],

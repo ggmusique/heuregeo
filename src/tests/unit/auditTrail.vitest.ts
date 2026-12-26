@@ -269,6 +269,7 @@ describe("monitoring — sanitisation avant envoi", () => {
 // ═════════════════════════════════════════════════════════════════════════════
 describe("validateOrigin — comparaison d'origine stricte", () => {
   const ALLOWED = [
+    "https://heuregeov4-6.vercel.app",
     "https://heuregeo.vercel.app",
     "https://heuregeo.com",
     "http://localhost:5173",
@@ -286,10 +287,12 @@ describe("validateOrigin — comparaison d'origine stricte", () => {
 
   it.each([
     // Valides
+    ["https://heuregeov4-6.vercel.app/semaine/2026-01", true],
     ["https://heuregeo.vercel.app/semaine/2026-01", true],
     ["https://heuregeo.com", true],
     ["http://localhost:5173/dev", true],
     // Tentatives de contournement
+    ["https://heuregeov4-6.vercel.app.evil.com", false],
     ["https://heuregeo.vercel.app.evil.com", false],
     ["https://heuregeo.vercel.app@evil.com", false],
     ["https://evil.com?origin=https://heuregeo.vercel.app", false],
