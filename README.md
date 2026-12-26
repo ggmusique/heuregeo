@@ -444,6 +444,10 @@ Configuration dans `vite.config.js` :
 
 ## CI/CD
 
+### Keep-alive Supabase
+
+Le workflow `.github/workflows/supabase-keep-alive.yml` interroge la table `keep_alive` toutes les 6 heures. Cela crée une activité base de données pendant les periodes sans utilisation, par exemple un conge. Detail : `docs/supabase-keep-alive.md`.
+
 ### Auto-increment de version
 
 Le workflow GitHub Actions (`.github/workflows/auto-version.yml`) incremente automatiquement la version patch a chaque push sur `main` :
@@ -473,6 +477,7 @@ La version est injectee dans l'application via `vite.config.js` (`__APP_VERSION_
 | `scripts/gen-build-info.mjs`   | Genere les informations de build (pre-dev)     |
 | `scripts/test-acomptes.mjs`    | Tests unitaires pour la logique des acomptes   |
 | `scripts/test-bilanEngine.mjs` | Tests unitaires pour le moteur de bilan        |
+| `scripts/supabase-keep-alive.mjs` | Ping lecture `keep_alive` pour limiter la pause Supabase |
 
 ---
 
