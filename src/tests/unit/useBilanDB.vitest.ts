@@ -54,6 +54,7 @@ function makeBilanContent(overrides: Partial<BilanContent> = {}): BilanContent {
     acomptesDansPeriode: 0,
     totalAcomptes: 0,
     acompteConsommePeriode: 0,
+    allocAcompteDates: [],
     selectedPatronId: null,
     selectedPatronNom: "Tous les patrons",
     fraisKilometriques: { items: [], totalKm: 0, totalAmount: 0 },

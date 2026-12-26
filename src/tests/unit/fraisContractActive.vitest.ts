@@ -39,6 +39,7 @@ vi.mock("../../services/bilanRepository", () => ({
     acompteConsommePeriode: 0,
     acomptesCumules: 0,
     acomptesDansPeriode: 0,
+    allocAcompteDates: [],
   }),
   fetchBilanByPeriodAndPatron: vi.fn().mockResolvedValue(null),
   insertBilanRow: vi.fn().mockResolvedValue(undefined),
@@ -157,6 +158,7 @@ beforeEach(() => {
     acompteConsommePeriode: 0,
     acomptesCumules: 0,
     acomptesDansPeriode: 0,
+    allocAcompteDates: [],
   });
   vi.mocked(bilanRepository.fetchUnpaidWeeklyBilansBefore).mockResolvedValue([]);
   vi.mocked(bilanRepository.fetchAcompteAllocationsBefore).mockResolvedValue([]);

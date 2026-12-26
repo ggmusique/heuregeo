@@ -21,6 +21,7 @@ vi.mock("../../services/bilanRepository", () => ({
     acompteConsommePeriode: 0,
     acomptesCumules: 0,
     acomptesDansPeriode: 0,
+    allocAcompteDates: [],
   }),
   fetchBilanByPeriodAndPatron: vi.fn().mockResolvedValue(null),
   insertBilanRow: vi.fn().mockResolvedValue(undefined),
@@ -161,6 +162,7 @@ describe("genererBilan — aucune mission", () => {
       acompteConsommePeriode: 0,
       acomptesCumules: 0,
       acomptesDansPeriode: 0,
+      allocAcompteDates: [],
     });
   });
 
@@ -216,6 +218,7 @@ describe("genererBilan — calculs financiers (SEMAINE)", () => {
       acompteConsommePeriode: 0,
       acomptesCumules: 0,
       acomptesDansPeriode: 0,
+      allocAcompteDates: [],
     });
   });
 
@@ -254,6 +257,7 @@ describe("genererBilan — calculs financiers (SEMAINE)", () => {
       acompteConsommePeriode: 150,
       acomptesCumules: 150,
       acomptesDansPeriode: 0,
+      allocAcompteDates: [],
     });
 
     const { result } = renderHook(() =>
@@ -320,6 +324,7 @@ describe("useBilan — contrat actif selon contract_active_since", () => {
       acompteConsommePeriode: 0,
       acomptesCumules: 0,
       acomptesDansPeriode: 0,
+      allocAcompteDates: [],
     });
   });
 

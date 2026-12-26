@@ -20,6 +20,7 @@ vi.mock("../../services/bilanRepository", () => ({
     acompteConsommePeriode: 0,
     acomptesCumules: 0,
     acomptesDansPeriode: 0,
+    allocAcompteDates: [],
   }),
   fetchBilanByPeriodAndPatron: vi.fn().mockResolvedValue(null),
   insertBilanRow: vi.fn().mockResolvedValue(undefined),
@@ -61,6 +62,7 @@ interface AcompteMetrics {
   acompteConsommePeriode: number;
   acomptesCumules: number;
   acomptesDansPeriode: number;
+  allocAcompteDates: string[];
 }
 
 function makeMission(overrides: Partial<Mission> = {}): Mission {
@@ -161,6 +163,7 @@ describe("useBilan — acompte imputé sur le surplus payable (mode contrat)", (
         acompteConsommePeriode: 30,
         acomptesCumules: 30,
         acomptesDansPeriode: 0,
+        allocAcompteDates: [],
       },
     });
 
@@ -196,6 +199,7 @@ describe("useBilan — acompte imputé sur le surplus payable (mode contrat)", (
         acompteConsommePeriode: 40,
         acomptesCumules: 100,
         acomptesDansPeriode: 0,
+        allocAcompteDates: [],
       },
     });
 
@@ -225,6 +229,7 @@ describe("useBilan — acompte imputé sur le surplus payable (mode contrat)", (
         acompteConsommePeriode: 0,
         acomptesCumules: 50,
         acomptesDansPeriode: 0,
+        allocAcompteDates: [],
       },
     });
 
