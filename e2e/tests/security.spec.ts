@@ -54,16 +54,58 @@ test.describe("Isolation multi-utilisateur", () => {
     }
     await waitForNoSpinner(userBPage);
 
-    const userBContent = await userBPage.textContent("main, [data-testid='missions-list']") ?? "";
+    const supabaseUrl = process.env.VITE_SUPABASE_URL;
+    const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
+    if (!supabaseUrl || !anonKey) {
+      test.skip(true, "Variables Supabase E2E manquantes");
+      await userBContext.close();
+      return;
+    }
 
-    // Vérifier que les deux listes sont différentes (ou que l'une est vide si userB n'a pas de missions)
-    // L'important : pas de cross-contamination
-    console.log("[security] Owner missions chars:", ownerContent.length);
-    console.log("[security] UserB missions chars:", userBContent.length);
+    const readAccessToken = async (target: typeof page) =>
+      target.evaluate(() => {
+        for (const key of Object.keys(localStorage)) {
+          if (!key.includes("auth-token")) continue;
+          try {
+            const parsed = JSON.parse(localStorage.getItem(key) || "null");
+            const token = parsed?.access_token || parsed?.currentSession?.access_token;
+            if (typeof token === "string" && token.length > 0) return token;
+          } catch {
+            // session illisible : on continue
+          }
+        }
+        return null;
+      });
 
-    // Si l'owner a des missions et userB en a aussi, elles ne doivent pas se mélanger
-    // Cette assertion est symbolique : Supabase RLS garantit l'isolation
-    expect(true).toBe(true); // RLS teste côté DB (tests Vitest)
+    const fetchOwnMissions = async (token: string) => {
+      const response = await fetch(
+        `${supabaseUrl.replace(/\/$/, "")}/rest/v1/missions?select=id,user_id,client`,
+        {
+          headers: {
+            apikey: anonKey,
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+      expect(response.ok).toBe(true);
+      return (await response.json()) as Array<{ id: string; user_id: string; client: string | null }>;
+    };
+
+    const ownerToken = await readAccessToken(page);
+    const userBToken = await readAccessToken(userBPage);
+    expect(ownerToken).toBeTruthy();
+    expect(userBToken).toBeTruthy();
+
+    const ownerMissions = await fetchOwnMissions(ownerToken as string);
+    const userBMissions = await fetchOwnMissions(userBToken as string);
+    const ownerIds = new Set(ownerMissions.map((mission) => mission.id));
+    const ownerUserId = ownerMissions[0]?.user_id;
+    const leaked = userBMissions.filter((mission) => ownerIds.has(mission.id));
+
+    expect(leaked).toEqual([]);
+    if (ownerUserId) {
+      expect(userBMissions.every((mission) => mission.user_id !== ownerUserId)).toBe(true);
+    }
 
     await userBContext.close();
   });
