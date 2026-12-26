@@ -207,6 +207,8 @@ describe("genererBilan — aucune mission", () => {
 
 describe("genererBilan — calculs financiers (SEMAINE)", () => {
   beforeEach(() => {
+    vi.mocked(bilanRepository.fetchUnpaidWeeklyBilansBefore).mockResolvedValue([]);
+    vi.mocked(bilanRepository.fetchAcompteAllocationsBefore).mockResolvedValue([]);
     vi.mocked(bilanRepository.fetchWeeklyAcompteMetrics).mockResolvedValue({
       allocCetteSemaine: 0,
       totalAlloueJusqua: 0,
@@ -270,10 +272,47 @@ describe("genererBilan — calculs financiers (SEMAINE)", () => {
     expect(result.current.showBilan).toBe(true);
     expect(result.current.bilanContent.resteAPercevoir).toBe(0);
   });
+
+  it("affiche le total impayé, mais n'enregistre que le reste de la semaine", async () => {
+    const m = makeMission({ id: "m1", montant: 100, duree: 5, patron_id: "patron-1" });
+    vi.mocked(bilanRepository.fetchUnpaidWeeklyBilansBefore).mockResolvedValue([
+      { periode_index: 1, ca_brut_periode: 60 },
+    ] as never);
+    vi.mocked(bilanRepository.fetchAcompteAllocationsBefore).mockResolvedValue([]);
+    vi.mocked(bilanRepository.fetchBilanByPeriodAndPatron).mockResolvedValue(null);
+
+    const { result } = renderHook(() =>
+      useBilan(makeParams([m], { getMissionsByPeriod: () => [m] }))
+    );
+
+    await act(async () => {
+      result.current.setBilanPeriodType("semaine");
+      result.current.setBilanPeriodValue("2");
+    });
+
+    await act(async () => {
+      await result.current.genererBilan("patron-1");
+    });
+
+    expect(result.current.bilanContent.impayePrecedent).toBe(60);
+    expect(result.current.bilanContent.resteAPercevoir).toBe(160);
+    expect(bilanRepository.insertBilanRow).toHaveBeenCalledWith(
+      expect.objectContaining({
+        patron_id: "patron-1",
+        ca_brut_periode: 100,
+        reste_a_percevoir: 100,
+      }),
+    );
+
+    vi.mocked(bilanRepository.fetchUnpaidWeeklyBilansBefore).mockResolvedValue([]);
+    vi.mocked(bilanRepository.fetchAcompteAllocationsBefore).mockResolvedValue([]);
+  });
 });
 
 describe("useBilan — contrat actif selon contract_active_since", () => {
   beforeEach(() => {
+    vi.mocked(bilanRepository.fetchUnpaidWeeklyBilansBefore).mockResolvedValue([]);
+    vi.mocked(bilanRepository.fetchAcompteAllocationsBefore).mockResolvedValue([]);
     vi.mocked(bilanRepository.fetchWeeklyAcompteMetrics).mockResolvedValue({
       allocCetteSemaine: 0,
       totalAlloueJusqua: 0,

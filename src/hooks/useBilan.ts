@@ -333,6 +333,13 @@ export function useBilan({
 
         setBilanContent(content); setBilanPaye(isPaid); setShowPeriodModal(false); setShowBilan(true);
 
+        // Le reste affiché additionne les semaines impayées d'avant.
+        // La ligne enregistrée ne garde que la dette de CETTE semaine :
+        // apply_acompte lit reste_a_percevoir comme le besoin de la semaine seule.
+        const resteSemaineEnregistre = bilanPeriodType === PERIOD_TYPES.SEMAINE
+          ? Math.max(0, caBrutPeriode - acompteConsomme + (fraisKm.totalAmount || 0))
+          : resteCettePeriode;
+
         if (!readOnly && !isGlobalPatronId(patronId)) {
           const existing = await fetchBilanByPeriodAndPatron({
             periodeType: bilanPeriodType, periodeValue: bilanPeriodValue, patronId: pId, columns: "id",
@@ -342,12 +349,12 @@ export function useBilan({
               user_id: user.id, periode_type: bilanPeriodType, periode_value: bilanPeriodValue,
               periode_index: periodeIndex, patron_id: pId, ca_brut_periode: caBrutPeriode,
               paye: false, date_paiement: null, acompte_consomme: acompteConsomme,
-              reste_a_percevoir: resteCettePeriode,
+              reste_a_percevoir: resteSemaineEnregistre,
             });
           } else {
             await updateBilanRowById(existing.id, {
               ca_brut_periode: caBrutPeriode, periode_index: periodeIndex,
-              acompte_consomme: acompteConsomme, reste_a_percevoir: isPaid ? 0 : resteCettePeriode,
+              acompte_consomme: acompteConsomme, reste_a_percevoir: isPaid ? 0 : resteSemaineEnregistre,
             });
           }
         }
