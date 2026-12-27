@@ -1,7 +1,7 @@
 {
   "name": "heures-de-geo",
   "private": true,
-  "version": "1.0.229",
+  "version": "1.0.230",
   "type": "module",
   "scripts": {
     "dev": "node scripts/gen-build-info.mjs && vite",
