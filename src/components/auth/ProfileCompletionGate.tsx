@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import type { UserProfile } from "../../types/profile";
+import { formatProfileAddress, syncKmDomicileFromProfile } from "../../lib/profileAddress";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -78,7 +79,7 @@ function CompletionForm({
     setSubmitting(true);
     setError(null);
     try {
-      await onSave({
+      const result = await onSave({
         prenom: form.prenom.trim(),
         nom: form.nom.trim(),
         telephone: form.telephone.trim() || null,
@@ -87,6 +88,13 @@ function CompletionForm({
         ville: form.ville.trim(),
         profile_complete: true,
       } as Partial<UserProfile>);
+      if (result?.error) throw new Error(result.error);
+      await syncKmDomicileFromProfile({
+        features: result?.data?.features ?? profile.features,
+        previousAddress: formatProfileAddress(profile),
+        nextAddress: formatProfileAddress(form),
+        saveFeatures: (features) => onSave({ features }),
+      });
     } catch (e: any) {
       setError(e.message ?? "Erreur lors de la sauvegarde");
     } finally {

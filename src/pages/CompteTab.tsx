@@ -1,6 +1,12 @@
 import React, { useState, useEffect } from 'react'
 import { supabase } from '../services/supabase'
 import { EU_TVA_RATES } from '../utils/tvaRates'
+import {
+  formatProfileAddress,
+  isProfileAddressComplete,
+  syncKmDomicileFromProfile,
+  validateProfileAddress,
+} from '../lib/profileAddress'
 
 /* ── Section repliable réutilisable ─────────────────────────── */
 
@@ -59,9 +65,12 @@ export const CompteTab = ({ profile, saving, onSave, userEmail }: CompteTabProps
     numero_tva: '', pays_tva: 'FR',
   })
   const [saved,      setSaved]      = useState(false)
+  const [saveError,  setSaveError]  = useState<string | null>(null)
   const [showIdent,  setShowIdent]  = useState(true)
   const [showCoords, setShowCoords] = useState(false)
   const [showTva,    setShowTva]    = useState(false)
+  const addressComplete = isProfileAddressComplete(form)
+  const canSave = Boolean(form.prenom.trim() && form.nom.trim() && addressComplete)
 
   useEffect(() => {
     if (profile) {
@@ -78,23 +87,56 @@ export const CompteTab = ({ profile, saving, onSave, userEmail }: CompteTabProps
 
       // Identité : fermée si déjà remplie, ouverte si manquante
       setShowIdent(!prenom || !nom)
-      // Coordonnées : ouverte si au moins un champ rempli
-      setShowCoords(!!(adresse || code_postal || ville || telephone))
+      // Coordonnées : ouvertes si l'adresse km est incomplete ou déjà renseignée
+      setShowCoords(!adresse || !code_postal || !ville || !!(telephone))
       // TVA : ouverte si numéro sauvegardé
       setShowTva(!!numero_tva)
     }
   }, [profile])
 
   const handleSave = async () => {
+    setSaveError(null)
+    if (!form.prenom.trim() || !form.nom.trim()) {
+      setSaveError("Le prénom et le nom sont obligatoires.")
+      return
+    }
+    const addressError = validateProfileAddress(form)
+    if (addressError) {
+      setSaveError(addressError)
+      setShowCoords(true)
+      return
+    }
+
+    const previousAddress = formatProfileAddress(profile || {})
+    const nextAddress = formatProfileAddress(form)
     const { numero_tva, pays_tva, ...profileFields } = form
     const result = await onSave({
       ...profileFields,
+      prenom: form.prenom.trim(),
+      nom: form.nom.trim(),
+      adresse: form.adresse.trim(),
+      code_postal: form.code_postal.trim(),
+      ville: form.ville.trim(),
+      telephone: form.telephone.trim() || null,
       features: { ...(profile?.features || {}), numero_tva, pays_tva },
     })
-    if (!result?.error) {
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2000)
+    if (result?.error) {
+      setSaveError(result.error)
+      return
     }
+
+    const syncResult = await syncKmDomicileFromProfile({
+      features: result?.data?.features || { ...(profile?.features || {}), numero_tva, pays_tva },
+      previousAddress,
+      nextAddress,
+      saveFeatures: (features) => onSave({ features }),
+    })
+    if (syncResult === "not_found") {
+      setSaveError("Profil enregistré, mais l'adresse n'a pas pu être localisée pour les frais km. Vérifiez rue, code postal et ville.")
+    }
+
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2000)
   }
 
   const tauxSelectionne = EU_TVA_RATES.find(c => c.code === form.pays_tva)?.rate ?? ''
@@ -139,14 +181,17 @@ export const CompteTab = ({ profile, saving, onSave, userEmail }: CompteTabProps
 
         {/* ── Coordonnées ── */}
         <Section
-          title="Coordonnées"
+          title="Coordonnées *"
           badge={form.ville || form.adresse || undefined}
           open={showCoords}
           onToggle={() => setShowCoords(v => !v)}
         >
+          <p className="text-[10px] text-[var(--color-text-dim)]">
+            Domicile utilisé pour les frais kilométriques
+          </p>
           <input
             type="text"
-            placeholder="Adresse"
+            placeholder="Adresse *"
             value={form.adresse}
             onChange={e => setForm(f => ({ ...f, adresse: e.target.value }))}
             className={inputCls()}
@@ -154,14 +199,14 @@ export const CompteTab = ({ profile, saving, onSave, userEmail }: CompteTabProps
           <div className="flex gap-3">
             <input
               type="text"
-              placeholder="Code postal"
+              placeholder="Code postal *"
               value={form.code_postal}
               onChange={e => setForm(f => ({ ...f, code_postal: e.target.value }))}
               className={`w-1/3 p-4 rounded-2xl bg-[var(--color-field)] border-2 border-[var(--color-border)] text-[var(--color-text)] placeholder-[var(--color-text-dim)] font-black text-[13px] focus:outline-none focus:border-[var(--color-accent-violet)] transition-[border-color] duration-150`}
             />
             <input
               type="text"
-              placeholder="Ville"
+              placeholder="Ville *"
               value={form.ville}
               onChange={e => setForm(f => ({ ...f, ville: e.target.value }))}
               className={`w-2/3 p-4 rounded-2xl bg-[var(--color-field)] border-2 border-[var(--color-border)] text-[var(--color-text)] placeholder-[var(--color-text-dim)] font-black text-[13px] focus:outline-none focus:border-[var(--color-accent-violet)] transition-[border-color] duration-150`}
@@ -229,15 +274,21 @@ export const CompteTab = ({ profile, saving, onSave, userEmail }: CompteTabProps
           <p className="text-[9px] text-[var(--color-text-faint)]">Email non modifiable</p>
         </div>
 
+        {saveError && (
+          <p className="text-sm text-[var(--color-error)] bg-[var(--color-error)]/10 rounded-xl px-4 py-2">
+            {saveError}
+          </p>
+        )}
+
         {/* Enregistrer */}
         <button
           onClick={handleSave}
-          disabled={saving || !form.prenom.trim() || !form.nom.trim()}
+          disabled={saving || !canSave}
           className={`w-full py-4 rounded-2xl font-black uppercase text-[12px] tracking-wider transition-colors ${
-            !saving && form.prenom.trim() && form.nom.trim()
+            !saving && canSave
               ? saved
-                ? 'bg-[var(--color-accent-green)] text-white'
-                : 'bg-[var(--color-accent-violet)] text-white active:scale-95'
+                ? 'bg-[var(--color-accent-green)] text-[var(--color-bg)]'
+                : 'bg-[var(--color-accent-violet)] text-[var(--color-bg)] active:scale-95'
               : 'bg-[var(--color-surface-offset)] text-[var(--color-text-dim)] cursor-not-allowed'
           }`}
         >
@@ -247,7 +298,7 @@ export const CompteTab = ({ profile, saving, onSave, userEmail }: CompteTabProps
         {/* Déconnexion */}
         <button
           onClick={() => supabase.auth.signOut()}
-          className="w-full py-4 rounded-2xl font-black uppercase text-[12px] tracking-wider border-2 border-red-500/30 text-red-400 hover:bg-red-500/10 transition-colors"
+          className="w-full py-4 rounded-2xl font-black uppercase text-[12px] tracking-wider border-2 border-[var(--color-accent-red)]/30 text-[var(--color-accent-red)] hover:bg-[var(--color-accent-red)]/10 transition-colors"
         >
           🚪 Déconnexion
         </button>

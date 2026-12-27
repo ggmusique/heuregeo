@@ -3,6 +3,7 @@ import { supabase } from "../../services/supabase";
 import { Button } from "../ui/Button";
 import { GlassCard } from "../ui/GlassCard";
 import { MIN_PASSWORD_LENGTH, validateSignupForm } from "../../lib/signupValidation";
+import { formatProfileAddress, syncKmDomicileFromProfile } from "../../lib/profileAddress";
 import {
   RESET_EMAIL_SENT_MESSAGE,
   getPasswordResetRedirectTo,
@@ -154,6 +155,18 @@ export default function AuthGate({ children }: Props) {
             if (profileError) throw profileError;
             if (updated?.id) {
               saved = true;
+              await syncKmDomicileFromProfile({
+                features: {},
+                previousAddress: "",
+                nextAddress: formatProfileAddress({
+                  adresse,
+                  code_postal: codePostal,
+                  ville,
+                }),
+                saveFeatures: async (features) => {
+                  await supabase.from("profiles").update({ features }).eq("id", userId);
+                },
+              });
               break;
             }
             await new Promise((resolve) => setTimeout(resolve, 200));
