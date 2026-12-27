@@ -65,7 +65,12 @@ function CompletionForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const isValid = form.prenom.trim() !== "" && form.nom.trim() !== "";
+  const isValid =
+    form.prenom.trim() !== "" &&
+    form.nom.trim() !== "" &&
+    form.adresse.trim() !== "" &&
+    form.code_postal.trim() !== "" &&
+    form.ville.trim() !== "";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,9 +82,9 @@ function CompletionForm({
         prenom: form.prenom.trim(),
         nom: form.nom.trim(),
         telephone: form.telephone.trim() || null,
-        adresse: form.adresse.trim() || null,
-        code_postal: form.code_postal.trim() || null,
-        ville: form.ville.trim() || null,
+        adresse: form.adresse.trim(),
+        code_postal: form.code_postal.trim(),
+        ville: form.ville.trim(),
         profile_complete: true,
       } as Partial<UserProfile>);
     } catch (e: any) {
@@ -133,23 +138,26 @@ function CompletionForm({
 
           {/* Coordonnées */}
           <p className="text-[11px] font-black uppercase tracking-[0.25em] text-[var(--color-text-muted)] pt-2">
-            Coordonnées (optionnel)
+            Domicile *
+          </p>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            Cette adresse sert de point de départ pour les frais kilométriques.
           </p>
 
           {inp("telephone", "Téléphone", "tel")}
-          {inp("adresse", "Adresse")}
+          {inp("adresse", "Adresse *")}
 
           <div className="flex gap-3">
             <input
               type="text"
-              placeholder="Code postal"
+              placeholder="Code postal *"
               value={form.code_postal}
               onChange={(e) => setForm((f) => ({ ...f, code_postal: e.target.value }))}
               className="w-1/3 p-4 rounded-2xl bg-[var(--color-field,var(--color-surface-offset))] border-2 border-[var(--color-border)] text-[var(--color-text)] placeholder:text-[var(--color-text-faint)] font-semibold text-base focus:outline-none focus:border-[var(--color-border-primary,var(--color-primary))] transition-[border-color,background-color] duration-150"
             />
             <input
               type="text"
-              placeholder="Ville"
+              placeholder="Ville *"
               value={form.ville}
               onChange={(e) => setForm((f) => ({ ...f, ville: e.target.value }))}
               className="flex-1 p-4 rounded-2xl bg-[var(--color-field,var(--color-surface-offset))] border-2 border-[var(--color-border)] text-[var(--color-text)] placeholder:text-[var(--color-text-faint)] font-semibold text-base focus:outline-none focus:border-[var(--color-border-primary,var(--color-primary))] transition-[border-color,background-color] duration-150"

@@ -6,6 +6,12 @@ import React, { useState, useEffect, useCallback } from "react";
 import { supabase } from "../services/supabase";
 import { verifyInviteToken, activatePatronAccess } from "../services/api/patronAccessApi";
 import { Button } from "../components/ui/Button";
+import {
+  RESET_EMAIL_SENT_MESSAGE,
+  getPasswordResetRedirectTo,
+  passwordResetErrorMessage,
+  validateResetEmail,
+} from "../lib/passwordReset";
 
 type InviteInfo = {
   invitation_id: string;
@@ -29,7 +35,9 @@ export function AcceptInvitePage({ token }: AcceptInvitePageProps) {
   // Formulaire auth
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
+  const [passwordConfirm, setPasswordConfirm] = useState<string>("");
   const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
+  const [forgotMode, setForgotMode] = useState(false);
   // null = les deux modes disponibles ; sinon le mode est verrouillé
   const [forcedAuthMode, setForcedAuthMode] = useState<"login" | "signup" | null>(null);
   const [authMsg, setAuthMsg] = useState<string>("");
@@ -107,6 +115,12 @@ export function AcceptInvitePage({ token }: AcceptInvitePageProps) {
     setAuthLoading(true);
     try {
       if (authMode === "signup") {
+        if (password.length < 8) {
+          throw new Error("Le mot de passe doit contenir au moins 8 caractères.");
+        }
+        if (password !== passwordConfirm) {
+          throw new Error("Les mots de passe ne correspondent pas.");
+        }
         const { error } = await supabase.auth.signUp({ email, password });
         if (error) throw error;
         const { data: { session } } = await supabase.auth.getSession();
@@ -129,7 +143,29 @@ export function AcceptInvitePage({ token }: AcceptInvitePageProps) {
     } finally {
       setAuthLoading(false);
     }
-  }, [email, password, authMode, invite, token]);
+  }, [email, password, passwordConfirm, authMode, invite, token]);
+
+  const handleForgotPassword = useCallback(async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthMsg("");
+    const validationError = validateResetEmail(email);
+    if (validationError) {
+      setAuthMsg("❌ " + validationError);
+      return;
+    }
+    setAuthLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: getPasswordResetRedirectTo(window.location.origin),
+      });
+      if (error) throw error;
+      setAuthMsg("✅ " + RESET_EMAIL_SENT_MESSAGE);
+    } catch (err) {
+      setAuthMsg("❌ " + passwordResetErrorMessage(err));
+    } finally {
+      setAuthLoading(false);
+    }
+  }, [email]);
 
   const handleGoToApp = useCallback(() => {
     window.location.href = window.location.origin;
@@ -266,7 +302,7 @@ export function AcceptInvitePage({ token }: AcceptInvitePageProps) {
         </div>
 
         {/* Sélecteur mode — masqué si le mode est verrouillé */}
-        {!forcedAuthMode && (
+        {!forcedAuthMode && !forgotMode && (
         <div className="flex gap-1 mb-5 bg-[var(--color-surface-2)] rounded-xl p-1">
           {(["signup", "login"] as const).map((m) => (
             <Button
@@ -283,6 +319,40 @@ export function AcceptInvitePage({ token }: AcceptInvitePageProps) {
         </div>
         )}
 
+        {forgotMode ? (
+        <form onSubmit={handleForgotPassword} className="space-y-4">
+          <p className="text-sm text-[var(--color-text-muted)]">
+            Indiquez votre email. Nous vous enverrons un lien pour choisir un nouveau mot de passe.
+          </p>
+          <div>
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
+              Email
+            </label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="votre@email.com"
+              required
+              disabled={authLoading || Boolean(invite?.patron_email)}
+              readOnly={Boolean(invite?.patron_email)}
+              autoComplete="email"
+              className={inputCls}
+            />
+          </div>
+          {authMsg && (
+            <p className={"text-sm px-3 py-2 rounded-lg " + (authMsg.startsWith("✅") ? "bg-[var(--color-badge-success-bg)] text-[var(--color-success)]" : "bg-[var(--color-badge-danger-bg)] text-[var(--color-error)]")}>
+              {authMsg}
+            </p>
+          )}
+          <Button type="submit" variant="primary" fullWidth loading={authLoading} disabled={!email || authLoading}>
+            Envoyer le lien
+          </Button>
+          <Button type="button" variant="ghost" fullWidth onClick={() => { setForgotMode(false); setAuthMsg(""); }}>
+            Retour à la connexion
+          </Button>
+        </form>
+        ) : (
         <form onSubmit={handleAuth} className="space-y-4">
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
@@ -310,15 +380,33 @@ export function AcceptInvitePage({ token }: AcceptInvitePageProps) {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               required
-              minLength={6}
+              minLength={authMode === "signup" ? 8 : undefined}
               disabled={authLoading}
               autoComplete={authMode === "signup" ? "new-password" : "current-password"}
               className={inputCls}
             />
             {authMode === "signup" && (
-              <p className="text-[10px] text-[var(--color-text-dim)] mt-1">Minimum 6 caractères</p>
+              <p className="text-[10px] text-[var(--color-text-dim)] mt-1">Minimum 8 caractères</p>
             )}
           </div>
+          {authMode === "signup" && (
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
+                Confirmer le mot de passe
+              </label>
+              <input
+                type="password"
+                value={passwordConfirm}
+                onChange={(e) => setPasswordConfirm(e.target.value)}
+                placeholder="••••••••"
+                required
+                minLength={8}
+                disabled={authLoading}
+                autoComplete="new-password"
+                className={inputCls}
+              />
+            </div>
+          )}
 
           {authMsg && (
             <p className={"text-sm px-3 py-2 rounded-lg " + (authMsg.startsWith("✅") ? "bg-[var(--color-badge-success-bg)] text-[var(--color-success)]" : "bg-[var(--color-badge-danger-bg)] text-[var(--color-error)]")}>
@@ -326,10 +414,16 @@ export function AcceptInvitePage({ token }: AcceptInvitePageProps) {
             </p>
           )}
 
-          <Button type="submit" variant="primary" fullWidth loading={authLoading || !email || !password} disabled={!email || !password}>
+          <Button type="submit" variant="primary" fullWidth loading={authLoading || !email || !password || (authMode === "signup" && !passwordConfirm)} disabled={!email || !password || (authMode === "signup" && !passwordConfirm)}>
             {authMode === "signup" ? "Créer mon compte et activer" : "Me connecter et activer"}
           </Button>
+          {authMode === "login" && (
+            <Button type="button" variant="ghost" fullWidth onClick={() => { setForgotMode(true); setAuthMsg(""); }}>
+              Mot de passe oublié
+            </Button>
+          )}
         </form>
+        )}
       </div>
     </div>
   );
