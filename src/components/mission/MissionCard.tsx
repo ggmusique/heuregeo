@@ -35,7 +35,6 @@ const infoContainerStyle = { flex: 1, overflow: "hidden" };
 const clientLabelStyle = { fontWeight: 700, textTransform: "uppercase" as const, fontSize: "14px", color: "var(--color-text)", margin: "0 0 4px", whiteSpace: "normal" as const, overflow: "hidden", textOverflow: "ellipsis", fontFamily: tokens.font.base, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const };
 const hoursRowStyle = { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" as const };
 const hoursTextStyle = { ...tokens.text.caption, textTransform: "uppercase" as const, fontWeight: 600, letterSpacing: "0.05em", margin: 0, fontFamily: tokens.font.mono };
-const pauseBadgeStyle = { ...tokens.text.badge, padding: "3px 8px", borderRadius: "20px", background: tokens.colors.amber.glow, border: `1px solid ${tokens.colors.amber.primary}4D`, color: tokens.colors.amber.primary };
 const patronRowStyle = { display: "flex", alignItems: "center", gap: "6px", marginTop: tokens.spacing.sm };
 const patronNameStyle = { ...tokens.text.badge, color: "var(--color-text-muted)" };
 const actionsContainerStyle = { display: "flex", alignItems: "center", gap: tokens.spacing.lg };
@@ -111,7 +110,6 @@ export const MissionCard = React.memo(function MissionCard({ mission, onEdit, on
         ) : null}
         <div style={hoursRowStyle}>
           <p style={hoursTextStyle}>{formatHeures(duree)}{hasPause ? ` (pause ${pauseMin} min)` : ""} • {debut}-{fin}</p>
-          {hasPause && <span style={pauseBadgeStyle}>⏱ pause</span>}
         </div>
         {patronNom && (
           <div style={patronRowStyle} title={`Patron: ${patronNom}`}>
