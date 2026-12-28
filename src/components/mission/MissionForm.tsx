@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo } from "react";
+import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { DateSelector } from "../common/DateSelector";
 import {
   PAUSE_OPTIONS,
@@ -12,6 +12,7 @@ import { GlassCard } from "../ui/GlassCard";
 import { Button } from "../ui/Button";
 import { NeonSelect } from "../ui/NeonSelect";
 import { EN_NOIR_NOTE_MAX, normalizeEnNoirNote } from "../../lib/enNoir";
+import { revealField } from "../../lib/keepFieldVisible";
 
 const JOURNEE_TYPE = { debut: "08:00", fin: "17:00", pause: 30 };
 const MAX_TIME_MINUTES = 23 * 60 + 45;
@@ -102,11 +103,28 @@ export const MissionForm = ({
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [enNoir, setEnNoir] = useState(Boolean(initialData?.en_noir));
   const [enNoirNote, setEnNoirNote] = useState(initialData?.en_noir_note || "");
+  const noteRef = useRef<HTMLTextAreaElement | null>(null);
+  const noteRevealTimers = useRef<number[]>([]);
 
   useEffect(() => {
     setEnNoir(Boolean(initialData?.en_noir));
     setEnNoirNote(initialData?.en_noir_note || "");
   }, [initialData]);
+
+  const clearNoteRevealTimers = useCallback(() => {
+    noteRevealTimers.current.forEach((timer) => window.clearTimeout(timer));
+    noteRevealTimers.current = [];
+  }, []);
+
+  const revealNoteField = useCallback(() => {
+    if (noteRef.current) revealField(noteRef.current);
+  }, []);
+
+  useEffect(() => {
+    if (enNoir && noteRef.current) revealField(noteRef.current);
+  }, [enNoir, enNoirNote]);
+
+  useEffect(() => () => clearNoteRevealTimers(), [clearNoteRevealTimers]);
 
   const clearError = useCallback((field: string) => {
     setFormErrors((prev) => {
@@ -598,12 +616,23 @@ export const MissionForm = ({
             Note pour le patron (facultatif)
           </span>
           <textarea
+            ref={noteRef}
             value={enNoirNote}
             onChange={(event) => setEnNoirNote(event.target.value.slice(0, EN_NOIR_NOTE_MAX))}
+            onFocus={() => {
+              clearNoteRevealTimers();
+              revealNoteField();
+              noteRevealTimers.current.push(window.setTimeout(revealNoteField, 350));
+              window.visualViewport?.addEventListener("resize", revealNoteField);
+            }}
+            onBlur={() => {
+              clearNoteRevealTimers();
+              window.visualViewport?.removeEventListener("resize", revealNoteField);
+            }}
             maxLength={EN_NOIR_NOTE_MAX}
             rows={2}
             placeholder="Ex. : le client a demandé de rester après 17h"
-            className="w-full resize-none rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-field)] px-4 py-3 text-base font-semibold text-[var(--color-text)] placeholder:text-[var(--color-text-dim)] focus:border-[var(--color-border-primary)] focus:outline-none"
+            className="w-full resize-none overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-field)] px-4 py-3 text-base font-semibold text-[var(--color-text)] placeholder:text-[var(--color-text-dim)] focus:border-[var(--color-border-primary)] focus:outline-none"
           />
         </label>
       ) : null}
@@ -644,6 +673,8 @@ export const MissionForm = ({
           </Button>
         )}
       </div>
+
+      {enNoir ? <div className="h-48 md:h-0" aria-hidden="true" /> : null}
 
     </section>
   );
