@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Banknote, Car, Check, ChevronDown, Clock3, MapPin, PiggyBank, TrendingUp } from "lucide-react";
 import { DeficitCoverBanner } from "./DeficitCoverBanner";
 import { WeatherIcon } from "../common/WeatherIcon";
+import { EnNoirBadge } from "../mission/EnNoirBadge";
 import { formatDateFR, formatEuro } from "../../utils/formatters";
 import type { FraisDivers } from "../../types/entities";
 import type { BilanContent, BilanGroupedRow, MissionWithWeather } from "../../types/bilan";
@@ -754,7 +755,11 @@ export function RapportBilanVisualV1({
             return (
             <article
               key={mission.id || `${missionDate || "date"}-${mission.client || "client"}`}
-              className="group relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface-hover)] p-4 transform-gpu transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-[var(--color-border-primary)] hover:shadow-[0_8px_24px_-10px_color-mix(in_srgb,var(--color-primary)_22%,transparent)] lg:p-5 xl:min-h-[14.5rem] xl:p-6"
+              className={`group relative overflow-hidden rounded-[var(--radius-xl)] border bg-[var(--color-surface-hover)] p-4 transform-gpu transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-[var(--color-border-primary)] hover:shadow-[0_8px_24px_-10px_color-mix(in_srgb,var(--color-primary)_22%,transparent)] lg:p-5 xl:min-h-[14.5rem] xl:p-6 ${
+                "en_noir" in mission && mission.en_noir
+                  ? "border-[var(--color-border-primary)] shadow-[inset_3px_0_0_var(--color-primary)]"
+                  : "border-[var(--color-border)]"
+              }`}
             >
               <div className="mb-3 flex items-start justify-between gap-3">
                 <div>
@@ -767,6 +772,11 @@ export function RapportBilanVisualV1({
                     {"title" in mission ? mission.title : mission.lieu || mission.client || "Mission"}
                   </h3>
                   <p className="mt-1 text-xs font-semibold text-[var(--color-text-muted)]">{mission.client || "Client non renseigné"}</p>
+                  {"en_noir" in mission && mission.en_noir ? (
+                    <div className="mt-2">
+                      <EnNoirBadge note={"en_noir_note" in mission ? mission.en_noir_note : null} />
+                    </div>
+                  ) : null}
                 </div>
                 <div className="rounded-[var(--radius-pill)] border border-[var(--color-primary)]/35 bg-[var(--color-primary)]/15 px-2.5 py-1 text-sm font-black text-[var(--color-primary)]">
                   {"amount" in mission ? `${mission.amount}€` : formatEuro(mission.montant || 0)}

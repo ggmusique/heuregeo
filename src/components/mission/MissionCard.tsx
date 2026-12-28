@@ -3,6 +3,7 @@ import { getDateParts } from "../../utils/dateUtils";
 import { formatEuro, formatHeures } from "../../utils/formatters";
 import { tokens, mergeStyles } from "../../utils/designTokens";
 import { Card } from "../common/Card";
+import { EnNoirBadge } from "./EnNoirBadge";
 
 const cardStyle = {
   position: "relative" as const,
@@ -85,7 +86,17 @@ export const MissionCard = React.memo(function MissionCard({ mission, onEdit, on
   }), [safePatronColor]);
 
   return (
-    <Card style={cardStyle}>
+    <Card
+      style={{
+        ...cardStyle,
+        ...(mission?.en_noir
+          ? {
+              border: "1px solid var(--color-border-primary)",
+              boxShadow: "inset 3px 0 0 var(--color-primary)",
+            }
+          : {}),
+      }}
+    >
       <div style={dateBadgeStyle}>
         <span style={dateMonthStyle}>{monthShort}</span>
         <span style={dateDayStyle}>{day}</span>
@@ -93,6 +104,11 @@ export const MissionCard = React.memo(function MissionCard({ mission, onEdit, on
 
       <div style={infoContainerStyle}>
         <p style={clientLabelStyle}>{clientLabel}</p>
+        {mission?.en_noir ? (
+          <div style={{ marginBottom: "6px" }}>
+            <EnNoirBadge note={mission?.en_noir_note} />
+          </div>
+        ) : null}
         <div style={hoursRowStyle}>
           <p style={hoursTextStyle}>{formatHeures(duree)}{hasPause ? ` (pause ${pauseMin} min)` : ""} • {debut}-{fin}</p>
           {hasPause && <span style={pauseBadgeStyle}>⏱ pause</span>}

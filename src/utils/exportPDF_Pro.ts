@@ -1,7 +1,13 @@
 import jsPDF from "jspdf";
 import "jspdf-autotable";
-import { formatEuro, formatHeures, formatDateFR } from "./formatters";
+import { formatEuro as formatEuroUi, formatHeures as formatHeuresUi, formatDateFR } from "./formatters";
+import { summarizeEnNoir } from "../lib/enNoir";
 import { buildPdfFilename } from "./pdfFilename";
+
+/** jsPDF Helvetica cannot draw the French narrow no-break space (U+202F). */
+const pdfSafe = (value: string): string => value.replace(/[\u202f\u00a0\u2009]/g, " ");
+const formatEuro = (num: number): string => pdfSafe(formatEuroUi(num));
+const formatHeures = (num: number): string => pdfSafe(formatHeuresUi(num));
 
 /**
  * PALETTE CLASSIQUE PRO — Blanc / Bleu Marine
@@ -299,11 +305,14 @@ const drawMissionsTable = (doc: any, bilanContent: any, startY: number, labels: 
     y = drawTableHeader(doc, startX, y, headers, colWidths, COLORS.navy);
 
     bilanContent.filteredData.forEach((m: any, idx: number) => {
-      if (y > 275) { doc.addPage(); y = 20; }
+      const flagged = Boolean(m.en_noir);
+      const noirNote = flagged ? String(m.en_noir_note || "").trim() : "";
+      const rowH = flagged ? 10.5 : 6.5;
+      if (y + rowH > 280) { doc.addPage(); y = 20; }
 
       if (idx % 2 === 0) {
         doc.setFillColor(...COLORS.light);
-        doc.rect(startX, y - 1, tableW, 6.5, "F");
+        doc.rect(startX, y - 1, tableW, rowH, "F");
       }
 
       let cx = startX;
@@ -318,7 +327,14 @@ const drawMissionsTable = (doc: any, bilanContent: any, startY: number, labels: 
       // Client
       doc.setTextColor(...COLORS.textPrimary);
       doc.setFont(undefined, "bold");
-      doc.text((m.client || "").substring(0, 18), cx + 2, y + 3.5);
+      doc.text((m.client || "").substring(0, 20), cx + 2, y + 3.5);
+      if (flagged) {
+        doc.setFont(undefined, "normal");
+        doc.setFontSize(6);
+        doc.setTextColor(...COLORS.textSecondary);
+        const marker = noirNote ? `Supplément client · ${noirNote}` : "Supplément client";
+        doc.text(marker.substring(0, 78), startX + colWidths[0] + 2, y + 7.6);
+      }
       cx += colWidths[1];
 
       // Lieu
@@ -359,7 +375,7 @@ const drawMissionsTable = (doc: any, bilanContent: any, startY: number, labels: 
       doc.setTextColor(...COLORS.success);
       doc.text(formatEuro(m.montant || 0), cx + colWidths[6] / 2, y + 3.5, { align: "center" });
 
-      y += 6.5;
+      y += rowH;
     });
 
     y += 2;
@@ -382,6 +398,20 @@ const drawMissionsTable = (doc: any, bilanContent: any, startY: number, labels: 
     doc.text("TOTAL " + Lmissions.toUpperCase(), startX + 5, y + 4.5);
     doc.text(formatHeures(totH), startX + tableW - 52, y + 4.5, { align: "center" });
     doc.text(formatEuro(totE),   startX + tableW - 13, y + 4.5, { align: "center" });
+
+    const noirSummary = summarizeEnNoir(bilanContent.filteredData);
+    if (noirSummary.count > 0) {
+      y += 10;
+      doc.setFont(undefined, "normal");
+      doc.setFontSize(7.5);
+      doc.setTextColor(...COLORS.textSecondary);
+      doc.text(
+        `Dont ${formatHeures(noirSummary.hours)} supplément client (${noirSummary.count}) — inclus dans le total`,
+        startX,
+        y + 4,
+      );
+      return y + 12;
+    }
 
     return y + 14;
   } catch (e) {

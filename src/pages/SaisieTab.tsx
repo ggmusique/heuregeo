@@ -1,6 +1,5 @@
 import React from "react";
 import { MissionForm } from "../components/mission/MissionForm";
-import { useDarkMode } from "../contexts/DarkModeContext";
 
 interface Props {
   // État
@@ -67,7 +66,6 @@ export const SaisieTab = ({
   onShowImportModal,
   showMissionRateEditor = true,
 }: Props) => {
-  const { darkMode } = useDarkMode();
   return (
     <div className="animate-in fade-in duration-500">
       <MissionForm
@@ -80,7 +78,6 @@ export const SaisieTab = ({
         onSubmit={onMissionSubmit}
         onCancel={onMissionCancel}
         onCopyLast={onCopyLast}
-        darkMode={darkMode}
         isIOS={isIOS}
         loading={loading}
         patrons={patrons}
@@ -99,24 +96,20 @@ export const SaisieTab = ({
       <div className="grid grid-cols-3 gap-2 mt-6">
         <button
           onClick={() => onShowFraisModal?.()}
-          className="py-4 bg-amber-600/20 text-amber-400 border border-amber-500/30 rounded-[25px] text-[11px] font-black uppercase active:scale-95 transition-transform"
+          className="py-4 rounded-[25px] text-[11px] font-black uppercase border border-[var(--color-accent-amber)]/30 bg-[var(--color-accent-amber)]/15 text-[var(--color-accent-amber)] hover:bg-[var(--color-accent-amber)]/25 transition-colors"
         >
           + Frais divers
         </button>
         <button
           onClick={() => onShowAcompteModal?.()}
-          className="py-4 bg-cyan-600/20 text-cyan-400 border border-cyan-500/30 rounded-[25px] text-[11px] font-black uppercase active:scale-95 transition-transform"
+          className="py-4 rounded-[25px] text-[11px] font-black uppercase border border-[var(--color-accent-cyan)]/30 bg-[var(--color-accent-cyan)]/15 text-[var(--color-accent-cyan)] hover:bg-[var(--color-accent-cyan)]/25 transition-colors"
         >
           + Acompte
         </button>
         {onShowImportModal ? (
           <button
             onClick={onShowImportModal}
-            className={`py-4 rounded-[25px] text-[11px] font-black uppercase active:scale-95 transition-transform border ${
-              darkMode
-                ? "bg-violet-600/15 text-violet-400 border-violet-500/30"
-                : "bg-violet-50 text-violet-600 border-violet-200"
-            }`}
+            className="py-4 rounded-[25px] text-[11px] font-black uppercase border border-[var(--color-accent-violet)]/30 bg-[var(--color-accent-violet)]/15 text-[var(--color-accent-violet)] hover:bg-[var(--color-accent-violet)]/25 transition-colors"
           >
             📥 Importer
           </button>

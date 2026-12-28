@@ -41,7 +41,7 @@ function formatHours(h: number): string {
 /** Map a Mission row to a FullCalendar EventInput. */
 function missionToFCEvent(m: Mission & { notes?: string | null }): EventInput {
   const dateKey = m.date_iso ?? "";
-  const label = (m.client ?? "Mission") + " · " + m.debut + " → " + m.fin;
+  const label = (m.en_noir ? "Supplément client · " : "") + (m.client ?? "Mission") + " · " + m.debut + " → " + m.fin;
   return {
     id: `mission-${m.id}`,
     title: label,
@@ -206,7 +206,7 @@ export function useAgendaEvents({
       const [missionsResult, agendaResult] = await Promise.all([
         supabase
           .from("missions")
-          .select("id, date_iso, debut, fin, client, lieu, pause")
+          .select("id, date_iso, debut, fin, client, lieu, pause, en_noir, en_noir_note")
           .eq("user_id", userId)
           .gte("date_iso", fromIso)
           .lte("date_iso", toIso)
@@ -227,14 +227,6 @@ export function useAgendaEvents({
 
       const missions = ((missionsResult.data ?? []) as unknown as (Mission & { notes?: string | null })[]);
       const agendaEvents = (agendaResult.data as AgendaEvent[]) ?? [];
-
-      // Debug: log raw mission data to diagnose wrong-date issues
-      console.log("missions raw:", missions.map((m) => ({
-        id: m.id,
-        date_iso: m.date_iso,
-        debut: m.debut,
-        fin: m.fin,
-      })));
 
       // Filter out missions with invalid/missing date or time.
       // date_iso may be a full timestamp ("YYYY-MM-DDT...") — normalise to YYYY-MM-DD.

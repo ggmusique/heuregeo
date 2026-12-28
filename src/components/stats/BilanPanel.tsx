@@ -5,6 +5,7 @@ import { SectionLabel, AccentSpan } from "../common/SectionLabel";
 import { formatEuro, formatHeures, formatDateFR } from "../../utils/formatters";
 import { useLabels } from "../../contexts/LabelsContext";
 import { WeatherIcon } from "../common/WeatherIcon";
+import { EnNoirBadge } from "../mission/EnNoirBadge";
 import type { Mission, FraisDivers } from "../../types/entities";
 import type { BilanContent, MissionWithWeather } from "../../hooks/useBilan";
 import type { KmSettings } from "../../hooks/useKmDomicile";
@@ -584,7 +585,7 @@ export function BilanPanel({
                 style={{
                   ...tokens.button.base,
                   width: "100%",
-                  background: "color-mix(in srgb, var(--color-accent-red) 80%, #000)",
+                  background: "color-mix(in srgb, var(--color-accent-red) 80%, var(--color-bg))",
                   color: "var(--color-text)",
                   border: "1px solid color-mix(in srgb, var(--color-accent-red) 50%, transparent)",
                   textTransform: "uppercase",
@@ -683,7 +684,18 @@ export function BilanPanel({
                 .toUpperCase();
 
               return (
-                <Card key={i} compact>
+                <Card
+                  key={i}
+                  compact
+                  style={
+                    m.en_noir
+                      ? {
+                          border: "1px solid var(--color-border-primary)",
+                          boxShadow: "inset 3px 0 0 var(--color-primary)",
+                        }
+                      : undefined
+                  }
+                >
                   <div
                     style={{
                       display: "flex",
@@ -756,6 +768,11 @@ export function BilanPanel({
                         >
                           {m.client}
                         </div>
+                        {m.en_noir ? (
+                          <div style={{ marginTop: "4px" }}>
+                            <EnNoirBadge note={m.en_noir_note} />
+                          </div>
+                        ) : null}
                         <div style={tokens.text.caption}>
                           {m.debut} → {m.fin}
                           {m.pause > 0 && ` (${m.pause} min)`}

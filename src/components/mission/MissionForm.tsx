@@ -11,6 +11,7 @@ import { useWeather } from "../../hooks/useWeather";
 import { GlassCard } from "../ui/GlassCard";
 import { Button } from "../ui/Button";
 import { NeonSelect } from "../ui/NeonSelect";
+import { EN_NOIR_NOTE_MAX, normalizeEnNoirNote } from "../../lib/enNoir";
 
 const JOURNEE_TYPE = { debut: "08:00", fin: "17:00", pause: 30 };
 const MAX_TIME_MINUTES = 23 * 60 + 45;
@@ -41,7 +42,6 @@ interface MissionFormProps {
   onCopyLast?: () => void;
   onSubmit?: (data: any) => void;
   onCancel?: () => void;
-  darkMode?: boolean;
   isIOS?: boolean;
   loading?: boolean;
   patrons?: any[];
@@ -68,7 +68,6 @@ export const MissionForm = ({
   onCopyLast,
   onSubmit,
   onCancel,
-  darkMode = true,
   isIOS = false,
   loading = false,
   patrons = [],
@@ -101,6 +100,13 @@ export const MissionForm = ({
   const { weather, weatherCity } = useWeather(dateMission);
   const [showRateEditor, setShowRateEditor] = useState(false);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [enNoir, setEnNoir] = useState(Boolean(initialData?.en_noir));
+  const [enNoirNote, setEnNoirNote] = useState(initialData?.en_noir_note || "");
+
+  useEffect(() => {
+    setEnNoir(Boolean(initialData?.en_noir));
+    setEnNoirNote(initialData?.en_noir_note || "");
+  }, [initialData]);
 
   const clearError = useCallback((field: string) => {
     setFormErrors((prev) => {
@@ -192,14 +198,18 @@ export const MissionForm = ({
       montant,
       pause,
       patron_id: selectedPatronId || null,
+      en_noir: enNoir,
+      en_noir_note: normalizeEnNoirNote(enNoir, enNoirNote),
     };
     setIsSubmitting(true);
     onSubmit?.(missionData);
+    setEnNoir(false);
+    setEnNoirNote("");
     setTimeout(() => { setIsSubmitting(false); }, 1000);
   }, [
     isSubmitting, dateMission, debut, fin, pause, tarifHoraire,
     selectedPatronId, selectedClientId, selectedClient,
-    selectedLieuId, selectedLieu, onSubmit,
+    selectedLieuId, selectedLieu, onSubmit, enNoir, enNoirNote,
   ]);
 
   const safeDate = useMemo(() => {
@@ -301,12 +311,12 @@ export const MissionForm = ({
   };
 
   return (
-    <section data-theme={darkMode ? "neon" : "light"} style={sectionStyle}>
+    <section style={sectionStyle}>
 
       {/* ── DatePicker modal ──────────────────────────────────────────── */}
       {showDatePicker && (
         <div
-          className="fixed inset-0 z-[500] flex items-center justify-center p-6 bg-black/60 backdrop-blur-sm"
+          className="fixed inset-0 z-[500] flex items-center justify-center p-6 bg-[var(--color-overlay)]"
           onClick={() => setShowDatePicker(false)}
         >
           <div
@@ -364,31 +374,19 @@ export const MissionForm = ({
             <button
               type="button"
               onClick={() => setShowDatePicker((v) => !v)}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                background: "var(--color-primary)",
-                border: "1px solid var(--color-border-primary)",
-                borderRadius: "var(--radius-md)",
-                padding: "0.75rem 1.25rem",
-                cursor: "pointer",
-                color: "var(--color-bg)",
-                transition: "var(--transition-fast)",
-                minWidth: "110px",
-              }}
+              aria-label="Changer la date de mission"
+              className="flex min-w-[132px] cursor-pointer flex-col items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border-primary)] bg-[var(--color-surface-offset)] px-5 py-3 text-[var(--color-text)] transition-colors hover:border-[var(--color-primary)] hover:bg-[var(--color-primary)]/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]/30"
             >
-              <span style={{ fontSize: "11px", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.1em", opacity: 0.8 }}>
+              <span className="text-[11px] font-black uppercase tracking-[0.1em] text-[var(--color-text-muted)]">
                 {getMonthName()}
               </span>
-              <span style={{ fontSize: "2.5rem", fontWeight: 900, lineHeight: 1.1 }}>
+              <span className="text-[2.5rem] font-black leading-none text-[var(--color-primary)]">
                 {getDay()}
               </span>
-              <span style={{ fontSize: "12px", fontWeight: 700 }}>
+              <span className="text-[12px] font-bold text-[var(--color-text)]">
                 {getYear()}
               </span>
-              <span style={{ fontSize: "9px", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.08em", opacity: 0.7, marginTop: "2px" }}>
+              <span className="mt-0.5 text-[9px] font-black uppercase tracking-[0.08em] text-[var(--color-text-muted)]">
                 DATE MISSION · Appuyer pour changer
               </span>
             </button>
@@ -555,6 +553,61 @@ export const MissionForm = ({
         </div>
       </GlassCard>
 
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enNoir}
+        onClick={() => {
+          setEnNoir((value) => {
+            if (value) setEnNoirNote("");
+            return !value;
+          });
+        }}
+        className={`mb-3 flex w-full items-start gap-3 rounded-[var(--radius-lg)] border px-4 py-3 text-left transition-colors ${
+          enNoir
+            ? "border-[var(--color-border-primary)] bg-[var(--color-primary)]/10"
+            : "border-[var(--color-border)] bg-[var(--color-surface-offset)]"
+        }`}
+      >
+        <span
+          className={`mt-0.5 flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
+            enNoir
+              ? "border-[var(--color-primary)] bg-[var(--color-primary)]"
+              : "border-[var(--color-border)] bg-[var(--color-surface)]"
+          }`}
+        >
+          <span
+            className={`h-4 w-4 rounded-full bg-[var(--color-text)] transition-transform ${
+              enNoir ? "translate-x-4" : "translate-x-0.5"
+            }`}
+          />
+        </span>
+        <span>
+          <span className="block text-[12px] font-black uppercase tracking-wider text-[var(--color-text)]">
+            Heures supplément client
+          </span>
+          <span className="mt-1 block text-[11px] font-semibold text-[var(--color-text-muted)]">
+            Supplément demandé par le client. Le patron le voit, le compte d&apos;heures ne change pas.
+          </span>
+        </span>
+      </button>
+
+      {enNoir ? (
+        <label className="mb-3 block">
+          <span className="mb-1 block text-[10px] font-black uppercase tracking-wider text-[var(--color-text-muted)]">
+            Note pour le patron (facultatif)
+          </span>
+          <textarea
+            value={enNoirNote}
+            onChange={(event) => setEnNoirNote(event.target.value.slice(0, EN_NOIR_NOTE_MAX))}
+            maxLength={EN_NOIR_NOTE_MAX}
+            rows={2}
+            placeholder="Ex. : le client a demandé de rester après 17h"
+            className="w-full resize-none rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-field)] px-4 py-3 text-[12px] font-semibold text-[var(--color-text)] placeholder:text-[var(--color-text-dim)] focus:border-[var(--color-border-primary)] focus:outline-none"
+          />
+        </label>
+      ) : null}
+
       {/* Duration summary — masqué si patron/client/lieu manquants */}
       {dureeCalculee && selectedPatronId && selectedClientId && selectedLieuId && (
         <GlassCard color="green" padding="sm" className="mb-3" glow>
@@ -586,7 +639,7 @@ export const MissionForm = ({
         </Button>
 
         {(editMode || onCancel) && (
-          <Button variant="ghost" onClick={onCancel}>
+          <Button variant="ghost" onClick={() => { setEnNoir(Boolean(initialData?.en_noir)); setEnNoirNote(initialData?.en_noir_note || ""); onCancel?.(); }}>
             Annuler
           </Button>
         )}

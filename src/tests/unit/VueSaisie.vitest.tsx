@@ -114,6 +114,19 @@ describe("MissionForm – rendu initial", () => {
       screen.queryByRole("button", { name: /dupliquer/i })
     ).not.toBeInTheDocument();
   });
+
+  it("le bouton date n'impose plus un fond primaire plein", () => {
+    render(<MissionForm {...makeFormProps()} />);
+    const dateBtn = screen.getByRole("button", { name: /changer la date de mission/i });
+    const classes = dateBtn.className.split(/\s+/);
+    expect(classes).toContain("bg-[var(--color-surface-offset)]");
+    expect(classes).not.toContain("bg-[var(--color-primary)]");
+  });
+
+  it("le formulaire n'ecrase plus le theme actif", () => {
+    const { container } = render(<MissionForm {...makeFormProps()} />);
+    expect(container.querySelector("section")?.getAttribute("data-theme")).toBeNull();
+  });
 });
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -213,6 +226,37 @@ describe("MissionForm – soumission valide", () => {
         debut: "08:00",
         fin:   "17:00",
         duree: 8.5,
+        en_noir: false,
+        en_noir_note: null,
+      })
+    );
+  });
+
+  it("le marquage supplement client n'altere ni la duree ni le montant", () => {
+    const onSubmit = vi.fn();
+    render(
+      <MissionForm
+        {...makeFormProps({
+          onSubmit,
+          selectedPatronId: "p1",
+          selectedClientId: "c1",
+          selectedLieuId: "l1",
+        })}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("switch", { name: /heures supplément client/i }));
+    fireEvent.change(screen.getByPlaceholderText(/rester après 17h/i), {
+      target: { value: "Le client a demandé de rester après 17h" },
+    });
+    fireEvent.click(getSubmitBtn());
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        duree: 8.5,
+        montant: 8.5 * 15,
+        en_noir: true,
+        en_noir_note: "Le client a demandé de rester après 17h",
       })
     );
   });

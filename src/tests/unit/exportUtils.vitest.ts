@@ -76,6 +76,46 @@ describe("exportUtils V2 contrat", () => {
     expect(flatten).toContain("TOTAL FRAIS");
   });
 
+  it("signale le supplement client et la note dans Excel sans changer les totaux", () => {
+    exportToExcel(
+      {
+        filteredData: [
+          {
+            date_iso: "2026-05-20",
+            client: "Client A",
+            lieu: "Atelier",
+            debut: "08:00",
+            fin: "17:00",
+            pause: 30,
+            duree: 8.5,
+            montant: 148.75,
+            en_noir: true,
+            en_noir_note: "Le client a demandé de rester après 17h",
+          },
+        ],
+        totalH: 8.5,
+        totalE: 148.75,
+      },
+      "semaine",
+      "2026-W21",
+      "Semaine 21",
+      [],
+      null,
+      { client: "Client", lieu: "Lieu" },
+    );
+
+    const aoaToSheetMock = XLSX.utils.aoa_to_sheet as unknown as ReturnType<typeof vi.fn>;
+    const matrix = aoaToSheetMock.mock.calls[0]?.[0] as Array<Array<string>>;
+    const flatten = (matrix || []).flat().join(" ");
+
+    expect(flatten).toContain("SUPPLEMENT CLIENT");
+    expect(flatten).toContain("NOTE SUPPLEMENT");
+    expect(flatten).toContain("Supplément client");
+    expect(flatten).toContain("Le client a demandé de rester après 17h");
+    expect(flatten).toContain("DONT SUPPLEMENT CLIENT");
+    expect(flatten).toContain("TOTAL MISSIONS");
+  });
+
   it("inclut contrat, reserve et frais dans le CSV hebdo", async () => {
     let capturedBlob: Blob | null = null;
 
@@ -139,5 +179,48 @@ describe("exportUtils V2 contrat", () => {
     expect(csv).toContain("MOUVEMENTS RESERVE");
     expect(csv).toContain("FRAIS DIVERS");
     expect(csv).toContain("Consommation test");
+  });
+
+  it("signale le supplement client et la note dans le CSV", async () => {
+    let capturedBlob: Blob | null = null;
+
+    vi.spyOn(URL, "createObjectURL").mockImplementation((obj: string | Blob | MediaSource) => {
+      if (obj instanceof Blob) {
+        capturedBlob = obj;
+      }
+      return "blob:csv-noir";
+    });
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+    exportToCSV(
+      {
+        filteredData: [
+          {
+            date_iso: "2026-05-20",
+            client: "Client A",
+            lieu: "Atelier",
+            debut: "08:00",
+            fin: "17:00",
+            pause: 30,
+            duree: 8.5,
+            montant: 148.75,
+            en_noir: true,
+            en_noir_note: "Le client a demandé de rester après 17h",
+          },
+        ],
+        totalFrais: 0,
+      },
+      "semaine",
+      "2026-W21",
+      true,
+      { client: "Client", lieu: "Lieu" },
+    );
+
+    const csv = await capturedBlob!.text();
+    expect(csv).toContain("Supplément client");
+    expect(csv).toContain("Note supplément");
+    expect(csv).toContain("Le client a demandé de rester après 17h");
+    expect(csv).toContain("Dont supplément client");
   });
 });

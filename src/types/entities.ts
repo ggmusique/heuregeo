@@ -37,6 +37,13 @@ export interface Mission {
   montant: number;
   /** Taux horaire en euros au moment de la saisie. */
   tarif?: number | null;
+  /**
+   * Marqueur visuel : heures supplementaires demandees par le client.
+   * Visible pour le patron, sans effet sur duree, montant ou bilans.
+   */
+  en_noir?: boolean | null;
+  /** Note facultative expliquant le supplement client. */
+  en_noir_note?: string | null;
   created_at?: string | null;
 }
 

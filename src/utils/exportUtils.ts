@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx";
 import { formatEuro, formatHeures, formatDateFR } from "./formatters";
+import { summarizeEnNoir } from "../lib/enNoir";
 
 /**
  * Utilitaires d'export (Excel, CSV)
@@ -66,7 +67,7 @@ export const exportToExcel = (
       ).toUpperCase()}`,
     ],
     [],
-    ["DATE", (labels.client || "CLIENT").toUpperCase(), (labels.lieu || "LIEU").toUpperCase(), "DEBUT", "FIN", "PAUSE", "DUREE", "MONTANT"],
+    ["DATE", (labels.client || "CLIENT").toUpperCase(), (labels.lieu || "LIEU").toUpperCase(), "DEBUT", "FIN", "PAUSE", "DUREE", "MONTANT", "SUPPLEMENT CLIENT", "NOTE SUPPLEMENT"],
   ];
 
   // Ajouter les missions
@@ -82,6 +83,8 @@ export const exportToExcel = (
         (m.pause || 0) + " min",
         formatHeures(m.duree || 0),
         formatEuro(m.montant || 0),
+        m.en_noir ? "Supplément client" : "",
+        m.en_noir ? (m.en_noir_note || "") : "",
       ]);
     });
   }
@@ -109,6 +112,11 @@ export const exportToExcel = (
     ["", "", "", "", "", "TOTAL FRAIS :", "", formatEuro(totalFrais)],
     ["", "", "", "", "", "GRAND TOTAL :", "", formatEuro(grandTotal)]
   );
+
+  const noirSummary = summarizeEnNoir(filteredData);
+  if (noirSummary.count > 0) {
+    data.push(["", "", "", "", "", "DONT SUPPLEMENT CLIENT :", formatHeures(noirSummary.hours), `${noirSummary.count} mission(s)`]);
+  }
 
   if (bilanData?.contractSummary) {
     const c = bilanData.contractSummary;
@@ -187,6 +195,8 @@ export const exportToCSV = (
     "Pause (min)",
     "Durée (heures)",
     "Montant (€)",
+    "Supplément client",
+    "Note supplément",
   ];
 
   // Lignes de données
@@ -201,6 +211,8 @@ export const exportToCSV = (
       m.pause || 0,
       (m.duree?.toFixed(2) || "0.00").replace(".", ","),
       (m.montant?.toFixed(2) || "0.00").replace(".", ","),
+      m.en_noir ? "Supplément client" : "",
+      `"${(m.en_noir && m.en_noir_note ? m.en_noir_note : "").replace(/"/g, '""')}"`,
     ];
   });
 
@@ -209,6 +221,11 @@ export const exportToCSV = (
   let csvContent = BOM;
   csvContent += headers.join(";") + "\n";
   csvContent += rows.map((row: any[]) => row.join(";")).join("\n");
+
+  const noirSummary = summarizeEnNoir(filteredMissions);
+  if (noirSummary.count > 0) {
+    csvContent += `\nDont supplément client;${noirSummary.hours.toFixed(2).replace(".", ",")} h;${noirSummary.count} mission(s);inclus dans le total\n`;
+  }
 
   // Ajouter les frais divers si demandé
   if (

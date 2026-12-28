@@ -8,6 +8,7 @@ import { Button } from "../components/ui/Button";
 import type { Patron, Mission, Acompte } from "../types/entities";
 import type { NormalizedHistorique, HistoriqueRow } from "../types/bilan";
 import { sumResteAPercevoir } from "../lib/bilanHistory";
+import { EnNoirBadge } from "../components/mission/EnNoirBadge";
 
 interface Props {
   // État
@@ -575,7 +576,11 @@ export const HistoriqueTab = ({
                   {missionsFiltrees.map((m) => (
                     <div
                       key={m.id}
-                      className="p-3 rounded-2xl border flex items-center gap-3 bg-[var(--color-surface)] border-[var(--color-border)]"
+                      className={`p-3 rounded-2xl border flex items-center gap-3 bg-[var(--color-surface)] ${
+                        m.en_noir
+                          ? "border-[var(--color-border-primary)] shadow-[inset_3px_0_0_var(--color-primary)]"
+                          : "border-[var(--color-border)]"
+                      }`}
                     >
                       {/* Date */}
                       <div className="shrink-0 text-center w-8">
@@ -592,6 +597,11 @@ export const HistoriqueTab = ({
                         <p className="font-black text-[11px] truncate">
                           {m.client || "—"} · {m.lieu || "—"}
                         </p>
+                        {m.en_noir ? (
+                          <div className="mt-1">
+                            <EnNoirBadge note={m.en_noir_note} />
+                          </div>
+                        ) : null}
                         <p className="text-[9px] opacity-50 mt-0.5">
                           {m.debut?.slice(0, 5)} → {m.fin?.slice(0, 5)}
                           {m.pause > 0 ? ` (pause ${m.pause}min)` : ""}
