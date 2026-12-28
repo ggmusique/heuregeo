@@ -15,6 +15,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import React from "react";
+import { isChunkLoadError, reloadOnceForChunkError } from "../../lib/lazyWithRetry";
 import { monitoring } from "../../lib/monitoring";
 
 interface Props {
@@ -46,6 +47,9 @@ export class ErrorBoundary extends React.Component<Props, State> {
       context: this.props.context ?? "ErrorBoundary",
       componentStack: info.componentStack?.slice(0, 500) ?? undefined,
     });
+    if (isChunkLoadError(error)) {
+      reloadOnceForChunkError();
+    }
   }
 
   handleReset = (): void => {

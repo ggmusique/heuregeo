@@ -35,6 +35,8 @@ beforeEach(() => {
 
 afterEach(() => {
   console.error = originalError;
+  vi.unstubAllGlobals();
+  sessionStorage.clear();
 });
 
 describe("ErrorBoundary", () => {
@@ -130,6 +132,24 @@ describe("ErrorBoundary", () => {
 
     // Maintenant le composant doit être récupéré
     expect(screen.getByTestId("recovered")).toBeInTheDocument();
+  });
+
+  it("recharge la page si un fichier JavaScript obsolète fait planter le rendu", () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+    sessionStorage.clear();
+
+    function ChunkBroken(): React.ReactElement {
+      throw new Error("Failed to fetch dynamically imported module");
+    }
+
+    render(
+      React.createElement(ErrorBoundary, null, React.createElement(ChunkBroken))
+    );
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+    sessionStorage.clear();
   });
 
   it("ne transmet pas les détails techniques dans le message affiché", () => {

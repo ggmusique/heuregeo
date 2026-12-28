@@ -1,6 +1,7 @@
 declare const __APP_VERSION__: string;
 
 import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { clearChunkReloadFlag, importWithRetry } from "./lib/lazyWithRetry";
 import { User } from "@supabase/supabase-js";
 
 import { useClients } from "./hooks/useClients";
@@ -37,12 +38,12 @@ import { NavDrawer } from "./components/layout/NavDrawer";
 import { AppModals } from "./components/AppModals";
 import { PatronView } from "./components/views/PatronView";
 
-const LazyAgendaPage = lazy(() => import("./components/agenda/AgendaPage").then(m => ({ default: m.AgendaPage })));
-const LazyVueSuivi = lazy(() => import("./components/views/VueSuivi").then(m => ({ default: m.VueSuivi })));
-const LazyVueDashboard = lazy(() => import("./components/views/VueDashboard").then(m => ({ default: m.VueDashboard })));
-const LazyVueSaisie = lazy(() => import("./components/views/VueSaisie").then(m => ({ default: m.VueSaisie })));
-const LazyParametresTab = lazy(() => import("./pages/ParametresTab").then(m => ({ default: m.ParametresTab })));
-const LazySystemHealthPage = lazy(() => import("./pages/SystemHealthPage").then(m => ({ default: m.SystemHealthPage })));
+const LazyAgendaPage = lazy(() => importWithRetry(() => import("./components/agenda/AgendaPage").then(m => ({ default: m.AgendaPage }))));
+const LazyVueSuivi = lazy(() => importWithRetry(() => import("./components/views/VueSuivi").then(m => ({ default: m.VueSuivi }))));
+const LazyVueDashboard = lazy(() => importWithRetry(() => import("./components/views/VueDashboard").then(m => ({ default: m.VueDashboard }))));
+const LazyVueSaisie = lazy(() => importWithRetry(() => import("./components/views/VueSaisie").then(m => ({ default: m.VueSaisie }))));
+const LazyParametresTab = lazy(() => importWithRetry(() => import("./pages/ParametresTab").then(m => ({ default: m.ParametresTab }))));
+const LazySystemHealthPage = lazy(() => importWithRetry(() => import("./pages/SystemHealthPage").then(m => ({ default: m.SystemHealthPage }))));
 
 import { DarkModeProvider } from "./contexts/DarkModeContext";
 import { useAppUI } from "./hooks/useAppUI";
@@ -222,6 +223,7 @@ function AppInner({
   }, [agendaModal.showAgendaModal]);
 
   useEffect(() => {
+    clearChunkReloadFlag();
     document.title = "Tracko";
     const idle = typeof requestIdleCallback === "function"
       ? requestIdleCallback
@@ -278,7 +280,7 @@ function AppInner({
   return (
     <div data-testid="app-shell" className={"min-h-screen relative overflow-hidden bg-[var(--color-bg)] text-[var(--color-text)] transition-colors duration-300 " + (darkMode ? "dark" : "light")}>
       <div className="fixed inset-0 pointer-events-none">
-        {darkMode && <div className="absolute inset-0 bg-gradient-to-tr from-blue-900/20 via-transparent to-blue-800/10" />}
+        {darkMode && <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,color-mix(in_srgb,var(--color-primary)_18%,transparent),transparent_55%)]" />}
         <div className="absolute inset-0 backdrop-blur-modal" />
       </div>
 

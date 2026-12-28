@@ -1,5 +1,6 @@
 
 import React, { Component, Dispatch, SetStateAction, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { importWithRetry } from "../lib/lazyWithRetry";
 import { CompteTab } from "./CompteTab";
 import { DonneesTab } from "./DonneesTab";
 import { InviteSection } from "../components/invitations/InviteSection";
@@ -18,10 +19,10 @@ import type { KmSettings, KmFraisResult } from "../hooks/useKmDomicile";
 import type { UserProfile } from "../types/profile";
 
 const AdminPage = lazy(() =>
-  import("./AdminPage").then((m) => ({ default: m.AdminPage }))
+  importWithRetry(() => import("./AdminPage").then((m) => ({ default: m.AdminPage })))
 );
 const DiagnosticsPage = lazy(() =>
-  import("./DiagnosticsPage").then((m) => ({ default: m.DiagnosticsPage }))
+  importWithRetry(() => import("./DiagnosticsPage").then((m) => ({ default: m.DiagnosticsPage })))
 );
 
 // ─── Icônes SVG ─────────────────────────────────────────────

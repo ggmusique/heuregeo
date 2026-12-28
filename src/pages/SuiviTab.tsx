@@ -1,15 +1,16 @@
 import React, { useMemo, useState, lazy, Suspense } from "react";
 import { usePermissions } from "../contexts/PermissionsContext";
+import { importWithRetry } from "../lib/lazyWithRetry";
 import { ReserveTab } from "./ReserveTab";
 import { BilanTab } from "./BilanTab";
 
 const HistoriqueTab = lazy(() =>
-  import("./HistoriqueTab").then((m) => ({ default: m.HistoriqueTab }))
+  importWithRetry(() => import("./HistoriqueTab").then((m) => ({ default: m.HistoriqueTab })))
 );
 
 const LazyFallback = () => (
   <div className="flex justify-center py-20">
-    <div className="animate-spin rounded-full h-10 w-10 border-4 border-yellow-500 border-t-transparent" />
+    <div className="animate-spin rounded-full h-10 w-10 border-4 border-[var(--color-primary)] border-t-transparent" />
   </div>
 );
 

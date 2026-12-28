@@ -1,7 +1,8 @@
 import React, { lazy, Suspense } from "react";
+import { importWithRetry } from "../../lib/lazyWithRetry";
 
 const AgendaTab = lazy(() =>
-  import("../../pages/AgendaTab").then((m) => ({ default: m.AgendaTab }))
+  importWithRetry(() => import("../../pages/AgendaTab").then((m) => ({ default: m.AgendaTab })))
 );
 
 interface Props {

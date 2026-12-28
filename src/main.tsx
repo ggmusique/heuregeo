@@ -6,6 +6,7 @@ import App from "./App";
 import AuthGate from "./components/auth/AuthGate";
 import { AcceptInvitePage } from "./pages/AcceptInvitePage";
 import { ErrorBoundary } from "./components/common/ErrorBoundary";
+import { importWithRetry } from "./lib/lazyWithRetry";
 import { initMonitoring, monitoring } from "./lib/monitoring";
 import { shouldRenderMobileLab } from "./dev/mobile-lab/mobileLabRouting";
 
@@ -39,7 +40,7 @@ const inviteToken = searchParams.get("token");
 const isAcceptInvite =
   window.location.pathname.includes("accept-invite") && Boolean(inviteToken);
 const isMobileLab = shouldRenderMobileLab(window.location.pathname, import.meta.env.DEV);
-const MobileLab = isMobileLab ? lazy(() => import("./dev/mobile-lab/MobileLab")) : null;
+const MobileLab = isMobileLab ? lazy(() => importWithRetry(() => import("./dev/mobile-lab/MobileLab"))) : null;
 
 createRoot(rootElement).render(
   <StrictMode>
