@@ -226,7 +226,7 @@ export const AdminPage = ({ darkMode = true, isAdmin = false }: { darkMode?: boo
               step={0.25}
               value={adminReserveHours}
               onChange={(e) => setAdminReserveHours(e.target.value)}
-              className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-2 text-sm text-[var(--color-text)]"
+              className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-2 text-base text-[var(--color-text)]"
               aria-label="Heures correction admin"
             />
             <input
@@ -234,7 +234,7 @@ export const AdminPage = ({ darkMode = true, isAdmin = false }: { darkMode?: boo
               value={adminReserveComment}
               onChange={(e) => setAdminReserveComment(e.target.value)}
               placeholder="Commentaire correction admin"
-              className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-2 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-dim)]"
+              className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-2 text-base text-[var(--color-text)] placeholder:text-[var(--color-text-dim)]"
               aria-label="Commentaire correction admin"
             />
             <button

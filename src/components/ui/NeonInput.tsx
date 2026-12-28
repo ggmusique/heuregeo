@@ -52,7 +52,7 @@ export function NeonInput({
     outline: "none",
     width: "100%",
     padding: "22px 16px 8px",
-    fontSize: "14px",
+    fontSize: "16px",
   };
 
   const labelStyle: React.CSSProperties = {

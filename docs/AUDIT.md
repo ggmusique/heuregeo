@@ -3,43 +3,53 @@
 
 ---
 
-# heuregeo — Audit Exhaustif du Projet
+# heuregeo — Audit d’amélioration multi-appareils
 
-> **Date de l'audit :** 22 juin 2026
-> **Version du projet :** 1.0.223
-> **Répertoire d'analyse :** `E:\projets\heuregeo`
-
----
-
-## 1. Vue d'ensemble du projet
-
-**Heures de Geo ("Tracko")** est une **Progressive Web App (PWA) SaaS premium** construite pour les travailleurs indépendants et prestataires de services. Elle permet de saisir des missions, suivre les heures travaillées, générer des bilans hebdomadaires/mensuels/annuels, gérer les acomptes, les frais divers, les frais kilométriques, et exporter des rapports professionnels en PDF, Excel ou CSV.
-
-**Identité visuelle :**
-- Inspirations : Linear, Vercel, Raycast, Arc Browser, Stripe Dashboard
-- Thème : Glassmorphism subtil, OLED-friendly, sober, élégant, moderne
-- Multi-thème : `neon`, `oled`, `emerald`, `arctic`
-- **Version :** 1.0.223
-- **Statut général :** Production-ready, architecture mature et maintenable
+> **Date de l’audit :** 28 décembre 2026
+> **Version du projet :** 1.0.236
+> **Périmètre :** PC, iPhone, Android, tablette
 
 ---
 
-## 2. Scores Design System (22 juin 2026)
+## 1. Vue d’ensemble
 
-| Métrique | Score |
-|----------|-------|
-| Cohérence thème | 99% 🟢 |
-| Multi-theme ready | 100% 🟢 |
-| DS Coverage | 100% 🟢 |
-| Critiques | 0 |
-| Avertissements | 0 |
-| Infos | 0 |
+**Heures de Geo ("Tracko")** est une PWA React / Vite / TypeScript / Supabase, compatible téléphone, tablette et PC, avec 4 thèmes (`neon`, `oled`, `emerald`, `arctic`).
 
-## 3. QA Pipeline
+Cet audit remplace le document du 22 juin 2026 (v1.0.223). Il porte sur l’usage réel, pas seulement le design system.
 
-| Check | Statut |
-|-------|--------|
-| `tsc --noEmit` | ✅ 0 errors |
-| Tests (63) | ✅ 63/63 pass |
-| Build | ✅ |
-| Audit theme | ✅ 0 issues |
+## 2. Lots traités le 28 décembre 2026
+
+### Lot 1 — usage quotidien
+- Champs de formulaire à 16px minimum, y compris tablette et paysage
+- Barre du bas avec `safe-area-inset-bottom` et marge de contenu
+- Cibles tactiles 44px (ajout Patron/Client/Lieu, agenda, +/- horaires)
+- Header sans chevauchement titre / boutons
+- Paysage : header compact, contenu encore utilisable
+
+### Lot 2 — tablette et PC
+- Saisie en 2 colonnes dès `md`
+- KPI dashboard en 2×2 sous 961px, 4 colonnes ensuite
+- Grille dashboard en 2 colonnes sur tablette
+- Navigation centrée sur grand écran
+- PWA autorisée en paysage (`orientation: any`)
+
+### Lot 3 — finition
+- Bandeau de mise à jour aligné sur les tokens
+- Projet Playwright `tablet-ipad`
+- Documentation d’audit mise à jour
+
+## 3. Reliquats connus, hors urgence UX
+
+- Protection des mots de passe fuités : plan Supabase free
+- `style-src 'unsafe-inline'` encore requis par les styles runtime
+- Flags d’export patron et codes d’invitation 8 caractères : inchangés volontairement
+
+## 4. QA
+
+Avant livraison importante :
+
+```bash
+npm run build
+npm test
+node scripts/audit-theme.mjs
+```

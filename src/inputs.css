@@ -54,11 +54,17 @@ input[type="time"]::selection {
   background-color: color-mix(in srgb, var(--color-accent-violet) 30%, transparent) !important;
 }
 
-@media (max-width: 768px) {
-  /* Prévenir le zoom automatique iOS Safari (déclenché par font-size < 16px) */
-  input[type="time"],
-  select,
-  textarea { font-size: 16px !important; }
+/* iOS / iPadOS / Android : zoom automatique si un champ focus a font-size < 16px.
+   Couvre téléphone, tablette et paysage — plus seulement max-width 768px. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]):not([type="color"]):not([type="submit"]):not([type="button"]):not([type="image"]),
+select,
+textarea {
+  font-size: 16px !important;
+}
+
+input.text-3xl,
+input[class*="text-3xl"] {
+  font-size: 1.875rem !important;
 }
 
 @media (min-width: 1024px) {

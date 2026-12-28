@@ -182,7 +182,7 @@ export function AcceptInvitePage({ token }: AcceptInvitePageProps) {
     "w-full max-w-md bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] p-8 shadow-modal backdrop-blur-card";
   const inputCls =
     "w-full px-4 py-3 rounded-xl bg-[var(--color-bg-input)] border border-[var(--color-border)] " +
-    "text-sm font-medium text-[var(--color-text)] " +
+    "text-base font-medium text-[var(--color-text)] " +
     "focus:outline-none focus:border-[var(--color-border-primary)] focus:ring-1 focus:ring-[var(--color-border-primary)] " +
     "transition-colors placeholder:text-[var(--color-text-dim)]";
 

@@ -119,11 +119,11 @@ class DiagnosticsErrorBoundary extends Component<React.PropsWithChildren, DiagBo
       return (
         <div className="p-4 rounded-2xl border border-red-500/30 bg-red-500/10 space-y-3">
           <p className="text-sm font-black text-red-400 uppercase tracking-widest">Erreur diagnostics</p>
-          <p className="text-xs text-white/60">{this.state.error?.message || "Erreur inconnue"}</p>
+          <p className="text-xs text-[var(--color-text-muted)]">{this.state.error?.message || "Erreur inconnue"}</p>
           <button
             type="button"
             onClick={() => this.setState({ hasError: false, error: null })}
-            className="px-3 py-2 rounded-lg border border-white/20 text-xs font-black uppercase tracking-widest text-white/70 hover:text-white"
+            className="px-3 py-2 rounded-lg border border-[var(--color-border)] text-xs font-black uppercase tracking-widest text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
           >
             Réessayer
           </button>
@@ -464,7 +464,7 @@ export function ParametresTab({
                           className={
                             "px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-colors " +
                             (showMissionRateEditor
-                              ? "border-emerald-400/40 text-emerald-300 bg-emerald-500/10"
+                              ? "border-[var(--color-accent-green)]/40 text-[var(--color-accent-green)] bg-[var(--color-accent-green)]/10"
                               : "border-[var(--color-border)] text-[var(--color-text-muted)]") +
                             (!isPro ? " opacity-40 cursor-not-allowed" : "")
                           }
@@ -487,8 +487,8 @@ export function ParametresTab({
                       saveProfile={saveProfile}
                       profileSaving={profileSaving}
                     />
-                    <div className="rounded-2xl border p-4 border-emerald-500/25 bg-emerald-500/5">
-                      <p className="text-[10px] font-black uppercase tracking-widest mb-3 text-emerald-200/80">
+                    <div className="rounded-2xl border p-4 border-[var(--color-accent-green)]/25 bg-[var(--color-accent-green)]/5">
+                      <p className="text-[10px] font-black uppercase tracking-widest mb-3 text-[var(--color-accent-green)]/80">
                         Agenda
                       </p>
                       <div className="flex items-center justify-between gap-3">
@@ -505,7 +505,7 @@ export function ParametresTab({
                           className={
                             "px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-colors " +
                             (profile?.features?.agenda
-                              ? "border-emerald-400/40 text-emerald-300 bg-emerald-500/10"
+                              ? "border-[var(--color-accent-green)]/40 text-[var(--color-accent-green)] bg-[var(--color-accent-green)]/10"
                               : "border-[var(--color-border)] text-[var(--color-text-muted)]") +
                             (!isPro || profileSaving ? " opacity-40 cursor-not-allowed" : "")
                           }
@@ -514,7 +514,7 @@ export function ParametresTab({
                         </button>
                       </div>
                       {profile?.features?.agenda && (
-                        <div className="mt-3 pt-3 border-t border-emerald-500/20 flex items-center gap-3">
+                        <div className="mt-3 pt-3 border-t border-[var(--color-accent-green)]/20 flex items-center gap-3">
                           <p className="text-sm text-[var(--color-text-muted)] flex-1">
                             Jours de congé annuels
                           </p>
@@ -529,7 +529,7 @@ export function ParametresTab({
                               const val = e.target.value.trim();
                               await saveProfile({ conges_annuels: val === "" ? null : Number(val) });
                             }}
-                            className="w-24 px-2 py-1.5 rounded-lg text-sm text-right border border-emerald-400/30 bg-emerald-500/10 text-emerald-200 placeholder-[var(--color-text-dim)] focus:outline-none focus:border-emerald-400/60 disabled:opacity-40"
+                            className="w-24 px-2 py-1.5 rounded-lg text-base text-right border border-[var(--color-accent-green)]/30 bg-[var(--color-accent-green)]/10 text-[var(--color-text)] placeholder-[var(--color-text-dim)] focus:outline-none focus:border-[var(--color-accent-green)]/60 disabled:opacity-40"
                             disabled={profileSaving}
                           />
                         </div>
@@ -791,7 +791,7 @@ function LabelsPanel({ profile, saveProfile, profileSaving }: LabelsPanelProps) 
       value={vals[key]}
       onChange={(e) => setVals((v) => ({ ...v, [key]: e.target.value }))}
       placeholder={DEFS[key]}
-      className="w-full p-2.5 rounded-xl font-bold outline-none border-2 transition-colors text-sm backdrop-blur-card bg-[var(--color-bg)] border-[var(--color-border)] text-[var(--color-text)] focus:border-teal-500 placeholder:text-[var(--color-text-faint)]"
+      className="w-full p-2.5 rounded-xl font-bold outline-none border-2 transition-colors text-base backdrop-blur-card bg-[var(--color-bg)] border-[var(--color-border)] text-[var(--color-text)] focus:border-[var(--color-accent-cyan)] placeholder:text-[var(--color-text-faint)]"
     />
   );
 
@@ -803,7 +803,7 @@ function LabelsPanel({ profile, saveProfile, profileSaving }: LabelsPanelProps) 
       <div className="space-y-3">
         {rows.map(({ key, keyP, label }) => (
           <div key={key} className="rounded-xl border p-3 space-y-2 border-[var(--color-border)] bg-[var(--color-surface-offset)]">
-            <p className="text-[10px] font-black uppercase tracking-widest text-teal-300/70">{label}</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-[var(--color-accent-cyan)]/70">{label}</p>
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <p className="text-[9px] uppercase tracking-wider mb-1 text-[var(--color-text-muted)]">Singulier</p>
@@ -821,7 +821,7 @@ function LabelsPanel({ profile, saveProfile, profileSaving }: LabelsPanelProps) 
         <button
           onClick={handleSave}
           disabled={saving || profileSaving}
-          className="flex-1 py-3 rounded-xl font-black uppercase text-[10px] tracking-widest transition-colors bg-teal-500/20 text-teal-300 border border-teal-500/30 hover:bg-teal-500/30 disabled:opacity-40"
+          className="flex-1 py-3 rounded-xl font-black uppercase text-[10px] tracking-widest transition-colors bg-[var(--color-accent-cyan)]/20 text-[var(--color-accent-cyan)] border border-[var(--color-accent-cyan)]/30 hover:bg-[var(--color-accent-cyan)]/30 disabled:opacity-40"
         >
           {saving ? "Enregistrement…" : "Enregistrer"}
         </button>
@@ -1030,7 +1030,7 @@ function ContractSettingsPanel({ profile, saveProfile, profileSaving }: Contract
               hasPendingContractChangesRef.current = true;
               setLocalType(e.target.value);
             }}
-            className="mt-1 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-input)] px-2 py-1.5 text-sm text-[var(--color-text)]"
+            className="mt-1 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-input)] px-2 py-1.5 text-base text-[var(--color-text)]"
           >
             <option value="interim">Intérim</option>
             <option value="formation">Formation</option>
@@ -1052,7 +1052,7 @@ function ContractSettingsPanel({ profile, saveProfile, profileSaving }: Contract
               hasPendingContractChangesRef.current = true;
               setLocalHoursWeek(e.target.value);
             }}
-            className="mt-1 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-input)] px-2 py-1.5 text-sm text-[var(--color-text)]"
+            className="mt-1 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-input)] px-2 py-1.5 text-base text-[var(--color-text)]"
           />
         </label>
       </div>
@@ -1113,7 +1113,7 @@ function ContractSettingsPanel({ profile, saveProfile, profileSaving }: Contract
               hasPendingContractChangesRef.current = true;
               setLocalSplitPct(e.target.value);
             }}
-            className="w-20 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-input)] px-2 py-1 text-sm text-[var(--color-text)]"
+            className="w-20 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-input)] px-2 py-1 text-base text-[var(--color-text)]"
           />
           <span className="text-xs text-[var(--color-text-muted)]">% payable</span>
         </div>
@@ -1465,7 +1465,7 @@ function KmSettingsPanel({
                   ? [profile?.adresse, profile?.code_postal, profile?.ville].filter(Boolean).join(", ")
                   : "Ex: Rue de la Paix 1, 75001 Paris"
               }
-              className="w-full p-3 rounded-xl font-bold outline-none border-2 transition-[border-color] duration-150 text-sm bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)] focus:border-[var(--color-accent-cyan)] placeholder:text-[var(--color-text-faint)]"
+              className="w-full p-3 rounded-xl font-bold outline-none border-2 transition-[border-color] duration-150 text-base bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)] focus:border-[var(--color-accent-cyan)] placeholder:text-[var(--color-text-faint)]"
             />
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <button
@@ -1513,7 +1513,7 @@ function KmSettingsPanel({
               <select
                 value={kmCountryCode}
                 onChange={(e) => { setKmCountryCode(e.target.value); setKmRateMode("AUTO_BY_COUNTRY"); }}
-                className="w-full p-2.5 rounded-xl font-bold outline-none border-2 text-sm bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)] focus:border-[var(--color-accent-cyan)]"
+                className="w-full p-2.5 rounded-xl font-bold outline-none border-2 text-base bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)] focus:border-[var(--color-accent-cyan)]"
               >
                 {EUROPE_COUNTRIES.map((c) => (
                   <option key={c.code} value={c.code}>{c.label}</option>
@@ -1539,7 +1539,7 @@ function KmSettingsPanel({
                   value={kmRate}
                   onChange={(e) => setKmRate(e.target.value)}
                   placeholder={`${recommendedRate}`}
-                  className="flex-1 p-2.5 rounded-xl font-bold outline-none border-2 text-sm bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)] focus:border-[var(--color-accent-cyan)] placeholder:text-[var(--color-text-faint)]"
+                  className="flex-1 p-2.5 rounded-xl font-bold outline-none border-2 text-base bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)] focus:border-[var(--color-accent-cyan)] placeholder:text-[var(--color-text-faint)]"
                 />
                 <span className="text-sm text-[var(--color-text-muted)]">€/km</span>
               </div>
@@ -1552,7 +1552,7 @@ function KmSettingsPanel({
                 className={
                   "px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-colors " +
                   (kmIncludeRetour
-                    ? "border-emerald-400/40 text-emerald-300 bg-emerald-500/10"
+                    ? "border-[var(--color-accent-green)]/40 text-[var(--color-accent-green)] bg-[var(--color-accent-green)]/10"
                     : "border-[var(--color-border)] text-[var(--color-text-muted)]")
                 }
               >
@@ -1590,8 +1590,8 @@ function KmSettingsPanel({
           </Button>
 
           {/* Calcul automatique / forcer */}
-          <div className="rounded-xl border p-3 border-emerald-500/25 bg-emerald-500/5 space-y-2">
-            <p className="text-[10px] font-black uppercase tracking-widest text-emerald-200/80">
+          <div className="rounded-xl border p-3 border-[var(--color-accent-green)]/25 bg-[var(--color-accent-green)]/5 space-y-2">
+            <p className="text-[10px] font-black uppercase tracking-widest text-[var(--color-accent-green)]/80">
               Calcul automatique
             </p>
             <p className="text-xs text-[var(--color-text-muted)]">
@@ -1602,7 +1602,7 @@ function KmSettingsPanel({
                 type="button"
                 onClick={() => runRecalc(false)}
                 disabled={recalcLoading}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-colors border-emerald-400/40 text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 disabled:opacity-40"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-colors border-[var(--color-accent-green)]/40 text-[var(--color-accent-green)] bg-[var(--color-accent-green)]/10 hover:bg-[var(--color-accent-green)]/20 disabled:opacity-40"
               >
                 {recalcLoading ? "⏳ Recalcul…" : "↻ Forcer le recalcul"}
               </button>

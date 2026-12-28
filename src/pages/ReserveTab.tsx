@@ -212,7 +212,7 @@ export function ReserveTab({ patronId, patronName, quotaHours = 0, hourlyRate = 
             min="0"
             value={hours}
             onChange={(e) => setHours(e.target.value)}
-            className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-hover)] px-3 py-2 text-sm text-[var(--color-text)]"
+            className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-hover)] px-3 py-2 text-base text-[var(--color-text)]"
             aria-label="Heures"
           />
           <input
@@ -220,7 +220,7 @@ export function ReserveTab({ patronId, patronName, quotaHours = 0, hourlyRate = 
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             placeholder="Commentaire optionnel"
-            className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-hover)] px-3 py-2 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-dim)]"
+            className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-hover)] px-3 py-2 text-base text-[var(--color-text)] placeholder:text-[var(--color-text-dim)]"
             aria-label="Commentaire"
           />
           <Button
@@ -276,7 +276,7 @@ export function ReserveTab({ patronId, patronName, quotaHours = 0, hourlyRate = 
                 <select
                   value={plannedWeekStart}
                   onChange={(e) => { setPlannedWeekStart(e.target.value); setPlanningError(null); }}
-                  className="w-full rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-hover)] px-3 py-2 text-sm text-[var(--color-text)]"
+                  className="w-full rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-hover)] px-3 py-2 text-base text-[var(--color-text)]"
                   aria-label="Semaine à planifier"
                 >
                   <option value="">— Choisir une semaine —</option>
@@ -299,7 +299,7 @@ export function ReserveTab({ patronId, patronName, quotaHours = 0, hourlyRate = 
                     max={plannedMaxHours}
                     value={plannedHours}
                     onChange={(e) => { setPlannedHours(e.target.value); setPlanningError(null); }}
-                    className="w-full rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-hover)] px-3 py-2 text-sm text-[var(--color-text)]"
+                    className="w-full rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-hover)] px-3 py-2 text-base text-[var(--color-text)]"
                     aria-label="Heures à allouer"
                   />
                 </div>

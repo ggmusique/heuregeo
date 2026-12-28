@@ -142,11 +142,11 @@ export const CompteTab = ({ profile, saving, onSave, userEmail }: CompteTabProps
   const tauxSelectionne = EU_TVA_RATES.find(c => c.code === form.pays_tva)?.rate ?? ''
 
   const inputCls = (border = 'border-[var(--color-border)]') =>
-    `w-full p-4 rounded-2xl bg-[var(--color-field)] border-2 ${border} text-[var(--color-text)] placeholder-[var(--color-text-dim)] font-black text-[13px] focus:outline-none focus:border-[var(--color-accent-violet)] transition-[border-color] duration-150`
+    `w-full p-4 rounded-2xl bg-[var(--color-field)] border-2 ${border} text-[var(--color-text)] placeholder-[var(--color-text-dim)] font-black text-base focus:outline-none focus:border-[var(--color-accent-violet)] transition-[border-color] duration-150`
 
   return (
-    <div className="flex flex-col min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] pb-32">
-      <div className="p-6 space-y-4 max-w-sm mx-auto w-full">
+    <div className="flex flex-col min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] pb-[calc(9rem+env(safe-area-inset-bottom,0px))]">
+      <div className="p-6 space-y-4 max-w-lg md:max-w-xl mx-auto w-full">
 
         {/* Header */}
         <div className="text-center pt-4 pb-2">
@@ -202,14 +202,14 @@ export const CompteTab = ({ profile, saving, onSave, userEmail }: CompteTabProps
               placeholder="Code postal *"
               value={form.code_postal}
               onChange={e => setForm(f => ({ ...f, code_postal: e.target.value }))}
-              className={`w-1/3 p-4 rounded-2xl bg-[var(--color-field)] border-2 border-[var(--color-border)] text-[var(--color-text)] placeholder-[var(--color-text-dim)] font-black text-[13px] focus:outline-none focus:border-[var(--color-accent-violet)] transition-[border-color] duration-150`}
+              className={`w-1/3 p-4 rounded-2xl bg-[var(--color-field)] border-2 border-[var(--color-border)] text-[var(--color-text)] placeholder-[var(--color-text-dim)] font-black text-base focus:outline-none focus:border-[var(--color-accent-violet)] transition-[border-color] duration-150`}
             />
             <input
               type="text"
               placeholder="Ville *"
               value={form.ville}
               onChange={e => setForm(f => ({ ...f, ville: e.target.value }))}
-              className={`w-2/3 p-4 rounded-2xl bg-[var(--color-field)] border-2 border-[var(--color-border)] text-[var(--color-text)] placeholder-[var(--color-text-dim)] font-black text-[13px] focus:outline-none focus:border-[var(--color-accent-violet)] transition-[border-color] duration-150`}
+              className={`w-2/3 p-4 rounded-2xl bg-[var(--color-field)] border-2 border-[var(--color-border)] text-[var(--color-text)] placeholder-[var(--color-text-dim)] font-black text-base focus:outline-none focus:border-[var(--color-accent-violet)] transition-[border-color] duration-150`}
             />
           </div>
           <input
@@ -240,7 +240,7 @@ export const CompteTab = ({ profile, saving, onSave, userEmail }: CompteTabProps
               placeholder="ex : FR12345678901"
               value={form.numero_tva}
               onChange={e => setForm(f => ({ ...f, numero_tva: e.target.value.toUpperCase() }))}
-              className="w-full p-4 rounded-2xl bg-[var(--color-field)] border-2 border-[var(--color-accent-amber)]/30 text-[var(--color-text)] placeholder-[var(--color-text-dim)] font-black text-[13px] uppercase focus:outline-none focus:border-[var(--color-accent-amber)] transition-[border-color] duration-150 tracking-widest"
+              className="w-full p-4 rounded-2xl bg-[var(--color-field)] border-2 border-[var(--color-accent-amber)]/30 text-[var(--color-text)] placeholder-[var(--color-text-dim)] font-black text-base uppercase focus:outline-none focus:border-[var(--color-accent-amber)] transition-[border-color] duration-150 tracking-widest"
             />
           </div>
 
@@ -252,7 +252,7 @@ export const CompteTab = ({ profile, saving, onSave, userEmail }: CompteTabProps
               <select
                 value={form.pays_tva}
                 onChange={e => setForm(f => ({ ...f, pays_tva: e.target.value }))}
-                className="flex-1 p-4 rounded-2xl bg-[var(--color-field)] border-2 border-[var(--color-accent-amber)]/30 text-[var(--color-text)] font-black text-[13px] focus:outline-none focus:border-[var(--color-accent-amber)] transition-[border-color] duration-150 appearance-none"
+                className="flex-1 p-4 rounded-2xl bg-[var(--color-field)] border-2 border-[var(--color-accent-amber)]/30 text-[var(--color-text)] font-black text-base focus:outline-none focus:border-[var(--color-accent-amber)] transition-[border-color] duration-150 appearance-none"
               >
                 {EU_TVA_RATES.map(c => (
                   <option key={c.code} value={c.code}>{c.label} — {c.rate} %</option>

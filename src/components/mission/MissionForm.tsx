@@ -364,6 +364,7 @@ export const MissionForm = ({
         </div>
       )}
 
+      <div className="grid gap-5 md:grid-cols-2 md:items-start">
       {/* ── BLOC 1 — QUAND ? ─────────────────────────────────────────── */}
       {editMode ? (
         <GlassCard color="primary" padding="sm" className="mb-6">
@@ -424,6 +425,7 @@ export const MissionForm = ({
         </GlassCard>
       )}
 
+      <div>
       {/* ── BLOC 2 — POUR QUI ? ──────────────────────────────────────── */}
       <p style={sectionTitleStyle}>POUR QUI ?</p>
 
@@ -504,6 +506,8 @@ export const MissionForm = ({
           required
         />
       </div>
+      </div>
+      </div>
 
       {/* ── BLOC 3 — COMBIEN DE TEMPS ? ─────────────────────────────── */}
       <p style={sectionTitleStyle}>COMBIEN DE TEMPS ?</p>
@@ -525,8 +529,8 @@ export const MissionForm = ({
               </select>
             </div>
             <div className="flex gap-1">
-              <Button variant="ghost" size="sm" onClick={() => { setDebut(adjustTime(debut, -15)); clearError("fin"); }}>−</Button>
-              <Button variant="ghost" size="sm" onClick={() => { setDebut(adjustTime(debut, 15)); clearError("fin"); }}>+</Button>
+              <Button variant="ghost" size="sm" className="min-h-11 min-w-11" onClick={() => { setDebut(adjustTime(debut, -15)); clearError("fin"); }}>−</Button>
+              <Button variant="ghost" size="sm" className="min-h-11 min-w-11" onClick={() => { setDebut(adjustTime(debut, 15)); clearError("fin"); }}>+</Button>
             </div>
           </div>
 
@@ -544,8 +548,8 @@ export const MissionForm = ({
               </select>
             </div>
             <div className="flex gap-1">
-              <Button variant="ghost" size="sm" onClick={() => { setPause((p) => Math.max(0, p - 15)); clearError("pause"); }}>−</Button>
-              <Button variant="ghost" size="sm" onClick={() => { setPause((p) => Math.min(MAX_PAUSE_MINUTES, p + 15)); clearError("pause"); }}>+</Button>
+              <Button variant="ghost" size="sm" className="min-h-11 min-w-11" onClick={() => { setPause((p) => Math.max(0, p - 15)); clearError("pause"); }}>−</Button>
+              <Button variant="ghost" size="sm" className="min-h-11 min-w-11" onClick={() => { setPause((p) => Math.min(MAX_PAUSE_MINUTES, p + 15)); clearError("pause"); }}>+</Button>
             </div>
           </div>
 
@@ -563,8 +567,8 @@ export const MissionForm = ({
               </select>
             </div>
             <div className="flex gap-1">
-              <Button variant="ghost" size="sm" onClick={() => { setFin(adjustTime(fin, -15)); clearError("fin"); }}>−</Button>
-              <Button variant="ghost" size="sm" onClick={() => { setFin(adjustTime(fin, 15)); clearError("fin"); }}>+</Button>
+              <Button variant="ghost" size="sm" className="min-h-11 min-w-11" onClick={() => { setFin(adjustTime(fin, -15)); clearError("fin"); }}>−</Button>
+              <Button variant="ghost" size="sm" className="min-h-11 min-w-11" onClick={() => { setFin(adjustTime(fin, 15)); clearError("fin"); }}>+</Button>
             </div>
           </div>
 

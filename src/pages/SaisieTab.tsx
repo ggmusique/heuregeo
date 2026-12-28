@@ -67,7 +67,7 @@ export const SaisieTab = ({
   showMissionRateEditor = true,
 }: Props) => {
   return (
-    <div className="animate-in fade-in duration-500">
+    <div className="animate-in fade-in duration-500 mx-auto w-full max-w-5xl">
       <MissionForm
         editMode={!!editingMissionId}
         initialData={editingMissionData}

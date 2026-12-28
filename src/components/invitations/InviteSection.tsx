@@ -216,7 +216,7 @@ export function InviteSection() {
               setSendError(null);
             }}
             maxLength={8}
-            className="flex-1 bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-text)] rounded-lg px-3 py-2 text-sm font-mono font-bold focus:border-[var(--color-primary)]/60 focus:outline-none transition-[border-color] duration-150 placeholder:text-[var(--color-text-faint)] placeholder:font-sans"
+            className="flex-1 bg-[var(--color-bg)] border border-[var(--color-border)] text-[var(--color-text)] rounded-lg px-3 py-2 text-base font-mono font-bold focus:border-[var(--color-primary)]/60 focus:outline-none transition-[border-color] duration-150 placeholder:text-[var(--color-text-faint)] placeholder:font-sans"
           />
           <button
             type="submit"

@@ -19,7 +19,10 @@ export function AppNavBar({ activeTab, setActiveTab, proNavItems }: Props) {
   const coreItems = proNavItems.filter((item) => CORE_TAB_KEYS.includes(item.key));
 
   return (
-    <nav data-testid="mobile-navbar" className="fixed bottom-6 left-6 right-6 z-[100]">
+    <nav
+      data-testid="mobile-navbar"
+      className="app-nav fixed z-[100] left-4 right-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] md:left-1/2 md:right-auto md:w-[min(28rem,calc(100%-2rem))] md:-translate-x-1/2"
+    >
       <div
         className={
           "backdrop-blur-card border p-2 rounded-[35px] shadow-modal flex gap-1 bg-[var(--color-surface)] border-[var(--color-border-primary)]"

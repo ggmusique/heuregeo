@@ -428,7 +428,7 @@ export const DiagnosticsPage = ({
               <select
                 value={diagPatronId}
                 onChange={(e) => { setDiagPatronId(e.target.value); setDiagData(null); }}
-                className="w-full mt-1 px-2 py-1.5 rounded-lg bg-[var(--color-surface-offset)] border border-[var(--color-border)] text-white text-[12px] font-mono"
+                className="w-full mt-1 px-2 py-1.5 rounded-lg bg-[var(--color-surface-offset)] border border-[var(--color-border)] text-[var(--color-text)] text-base font-mono"
               >
                 <option value="">— choisir —</option>
                 {patrons.map((p) => (
@@ -442,7 +442,7 @@ export const DiagnosticsPage = ({
                 type="number" min="1" max="53"
                 value={diagWeek}
                 onChange={(e) => { setDiagWeek(e.target.value); setDiagData(null); }}
-                className="w-full mt-1 px-2 py-1.5 rounded-lg bg-[var(--color-surface-offset)] border border-[var(--color-border)] text-white text-[12px] font-mono text-center"
+                className="w-full mt-1 px-2 py-1.5 rounded-lg bg-[var(--color-surface-offset)] border border-[var(--color-border)] text-[var(--color-text)] text-base font-mono text-center"
               />
             </div>
           </div>
@@ -592,7 +592,7 @@ export const DiagnosticsPage = ({
                   <select
                     value={rebuildPatronId}
                     onChange={(e) => setRebuildPatronId(e.target.value)}
-                    className="w-full mt-1 px-2 py-1.5 rounded-lg bg-[var(--color-surface-offset)] border border-[var(--color-border)] text-white text-[12px] font-mono"
+                    className="w-full mt-1 px-2 py-1.5 rounded-lg bg-[var(--color-surface-offset)] border border-[var(--color-border)] text-[var(--color-text)] text-base font-mono"
                   >
                     <option value="">Global</option>
                     {patrons.map((p) => (
@@ -606,7 +606,7 @@ export const DiagnosticsPage = ({
                     type="number" min="1" max="53"
                     value={rebuildStart}
                     onChange={(e) => setRebuildStart(e.target.value)}
-                    className="w-full mt-1 px-2 py-1.5 rounded-lg bg-[var(--color-surface-offset)] border border-[var(--color-border)] text-white text-[12px] font-mono text-center"
+                    className="w-full mt-1 px-2 py-1.5 rounded-lg bg-[var(--color-surface-offset)] border border-[var(--color-border)] text-[var(--color-text)] text-base font-mono text-center"
                   />
                 </div>
                 <div className="w-16">
@@ -615,7 +615,7 @@ export const DiagnosticsPage = ({
                     type="number" min="1" max="53"
                     value={rebuildEnd}
                     onChange={(e) => setRebuildEnd(e.target.value)}
-                    className="w-full mt-1 px-2 py-1.5 rounded-lg bg-[var(--color-surface-offset)] border border-[var(--color-border)] text-white text-[12px] font-mono text-center"
+                    className="w-full mt-1 px-2 py-1.5 rounded-lg bg-[var(--color-surface-offset)] border border-[var(--color-border)] text-[var(--color-text)] text-base font-mono text-center"
                   />
                 </div>
               </div>
@@ -641,7 +641,7 @@ export const DiagnosticsPage = ({
               <select
                 value={repairPatronId}
                 onChange={(e) => setRepairPatronId(e.target.value)}
-                className="w-full mt-1 px-2 py-1.5 rounded-lg bg-[var(--color-surface-offset)] border border-[var(--color-border)] text-white text-[12px] font-mono"
+                className="w-full mt-1 px-2 py-1.5 rounded-lg bg-[var(--color-surface-offset)] border border-[var(--color-border)] text-[var(--color-text)] text-base font-mono"
               >
                 <option value="">Tous les patrons</option>
                 {patrons.map((p) => (

@@ -111,6 +111,17 @@ export default defineConfig({
       testMatch: ["**/mobile/**/*.spec.ts"],
     },
 
+    // -- Tablette : iPad Pro 11 (WebKit) ------------------------------------
+    {
+      name: "tablet-ipad",
+      use: {
+        ...devices["iPad Pro 11"],
+        storageState: "e2e/.auth/owner.json",
+      },
+      dependencies: ["setup"],
+      testMatch: ["**/tablet/**/*.spec.ts"],
+    },
+
     // -- Tests d'isolation cross-user (Chromium uniquement) -----------------
     {
       name: "security",

@@ -91,7 +91,7 @@ export function WhatsAppSecureModal({
                 onChange={(e) => setPassword(e.target.value)}
                 type={showPassword ? "text" : "password"}
                 placeholder="********"
-                className="w-full rounded-xl px-3 py-3 border text-sm"
+                className="w-full rounded-xl px-3 py-3 border text-base"
                 style={{
                   borderColor: "var(--color-border)",
                   background: "var(--color-bg-input)",

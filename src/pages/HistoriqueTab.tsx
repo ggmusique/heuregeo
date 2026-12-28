@@ -157,7 +157,7 @@ export const HistoriqueTab = ({
           <select
             value={historiquePatronId || ""}
             onChange={(e) => onPatronFilterChange(e.target.value || null)}
-            className="w-full p-3 rounded-2xl border text-sm font-bold bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)]"
+            className="w-full p-3 rounded-2xl border text-base font-bold bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)]"
           >
             <option value="">Tous les {L.patrons}</option>
             {patrons.map((p) => (
@@ -482,7 +482,7 @@ export const HistoriqueTab = ({
                   <select
                     value={mDateFrom}
                     onChange={(e) => setMDateFrom(e.target.value)}
-                    className="w-full p-2 rounded-xl border text-[11px] font-bold focus:outline-none bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)]"
+                    className="w-full p-2 rounded-xl border text-base font-bold focus:outline-none bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)]"
                   >
                     <option value="">Début</option>
                     {availableMonths.map((m) => (
@@ -497,7 +497,7 @@ export const HistoriqueTab = ({
                   <select
                     value={mDateTo}
                     onChange={(e) => setMDateTo(e.target.value)}
-                    className="w-full p-2 rounded-xl border text-[11px] font-bold focus:outline-none bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)]"
+                    className="w-full p-2 rounded-xl border text-base font-bold focus:outline-none bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)]"
                   >
                     <option value="">Fin</option>
                     {[...availableMonths].reverse().map((m) => (
@@ -512,7 +512,7 @@ export const HistoriqueTab = ({
                   <select
                     value={mClient}
                     onChange={(e) => setMClient(e.target.value)}
-                    className="w-full p-2 rounded-xl border text-[11px] font-bold focus:outline-none bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)]"
+                    className="w-full p-2 rounded-xl border text-base font-bold focus:outline-none bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)]"
                   >
                     <option value="">Tous</option>
                     {clientsUniques.map((c) => (
@@ -528,7 +528,7 @@ export const HistoriqueTab = ({
                     <select
                       value={mPatronId}
                       onChange={(e) => setMPatronId(e.target.value)}
-                      className="w-full p-2 rounded-xl border text-[11px] font-bold focus:outline-none bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)]"
+                      className="w-full p-2 rounded-xl border text-base font-bold focus:outline-none bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)]"
                     >
                       <option value="">Tous</option>
                       {patrons.map((p) => (

@@ -18,7 +18,7 @@ export function AppHeader({ profile, isViewer, isPro, liveTime, APP_VERSION, onO
   return (
     <header
       className={
-        "relative px-4 pt-[calc(env(safe-area-inset-top)_+_1rem)] pb-10 sm:px-6 sm:pt-[calc(env(safe-area-inset-top)_+_1.5rem)] sm:pb-14 rounded-b-[60px] overflow-hidden shadow-modal border-b border-[var(--color-border-primary)]"
+        "app-header relative px-4 pt-[calc(env(safe-area-inset-top)_+_0.75rem)] pb-8 sm:px-6 sm:pt-[calc(env(safe-area-inset-top)_+_1.25rem)] sm:pb-12 rounded-b-[60px] overflow-hidden shadow-modal border-b border-[var(--color-border-primary)]"
       }
     >
       <div
@@ -26,8 +26,8 @@ export function AppHeader({ profile, isViewer, isPro, liveTime, APP_VERSION, onO
           "absolute inset-0 backdrop-blur-card bg-[var(--color-surface)]"
         }
       />
-      <div className="relative z-10 text-center">
-        <div className="absolute right-4 top-[calc(env(safe-area-inset-top)_+_0.5rem)] sm:right-6 sm:top-[calc(env(safe-area-inset-top)_+_1rem)] z-20 flex items-center gap-2">
+      <div className="relative z-10">
+        <div className="mb-2 flex items-center justify-end gap-2">
           <Button
             variant="ghost"
             size="sm"
@@ -63,47 +63,49 @@ export function AppHeader({ profile, isViewer, isPro, liveTime, APP_VERSION, onO
             )}
           </Button>
         </div>
-        <h1 className="relative text-[22px] sm:text-[30px] font-black italic tracking-[0.08em] sm:tracking-[0.1em] text-[var(--color-primary)] mb-2 drop-shadow-xl font-['Playfair_Display'] px-24 sm:px-0">
-          {"HEURES DE " + (profile?.prenom?.trim()?.toUpperCase() || "GEO")}
-        </h1>
-        {isViewer && <ViewerBadge patronNom={profile?.nom || ""} />}
-        {isPro && !isViewer && (
-          <div className="text-center py-1">
+        <div className="text-center">
+          <h1 className="relative text-[22px] sm:text-[30px] font-black italic tracking-[0.08em] sm:tracking-[0.1em] text-[var(--color-primary)] mb-2 drop-shadow-xl font-['Playfair_Display']">
+            {"HEURES DE " + (profile?.prenom?.trim()?.toUpperCase() || "GEO")}
+          </h1>
+          {isViewer && <ViewerBadge patronNom={profile?.nom || ""} />}
+          {isPro && !isViewer && (
+            <div className="app-header-meta text-center py-1">
+              <span
+                className={
+                  "inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border " +
+                  "bg-[var(--color-primary)]/15 border-[var(--color-primary)]/40 text-[var(--color-primary)]"
+                }
+              >
+                ✨ Pro
+              </span>
+            </div>
+          )}
+          <div className="app-header-meta flex items-center justify-center gap-2 mb-1">
             <span
               className={
-                "inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border " +
-                "bg-[var(--color-primary)]/15 border-[var(--color-primary)]/40 text-[var(--color-primary)]"
+                "text-[10px] font-mono tracking-[0.2em] uppercase px-3 py-0.5 rounded-full border " +
+                (darkMode
+                  ? "border-[var(--color-primary)]/40 text-[var(--color-primary)]/70"
+                  : "border-[var(--color-primary)]/50 text-[var(--color-primary)]/80")
               }
             >
-              ✨ Pro
+              v{APP_VERSION} ✓ OTA
             </span>
           </div>
-        )}
-        <div className="flex items-center justify-center gap-2 mb-1">
-          <span
+          <div
             className={
-              "text-[10px] font-mono tracking-[0.2em] uppercase px-3 py-0.5 rounded-full border " +
-              (darkMode
-                ? "border-[var(--color-primary)]/40 text-[var(--color-primary)]/70"
-                : "border-[var(--color-primary)]/50 text-[var(--color-primary)]/80")
+              "flex items-center justify-center gap-2 text-[var(--color-text)]"
             }
           >
-            v{APP_VERSION} ✓ OTA
-          </span>
-        </div>
-        <div
-          className={
-            "flex items-center justify-center gap-2 text-[var(--color-text)]"
-          }
-        >
-          <span className="text-[17px] font-black tracking-tight">{liveTime}</span>
-          <span className="text-[15px] font-medium opacity-80 lowercase">
-            {new Date().toLocaleDateString("fr-FR", {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-            })}
-          </span>
+            <span className="text-[17px] font-black tracking-tight">{liveTime}</span>
+            <span className="text-[15px] font-medium opacity-80 lowercase">
+              {new Date().toLocaleDateString("fr-FR", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+              })}
+            </span>
+          </div>
         </div>
       </div>
     </header>

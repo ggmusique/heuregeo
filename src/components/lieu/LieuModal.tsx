@@ -254,7 +254,7 @@ export const LieuModal = ({
                   else if (!e.target.value) setGeocodeStatus("idle");
                 }}
                 placeholder="Ex: 50.1234"
-                className="w-full p-3 rounded-xl font-bold outline-none border-2 transition-[border-color] duration-150 text-sm bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)] focus:border-[var(--color-accent-violet)] placeholder:text-[var(--color-text-dim)]"
+                className="w-full p-3 rounded-xl font-bold outline-none border-2 transition-[border-color] duration-150 text-base bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)] focus:border-[var(--color-accent-violet)] placeholder:text-[var(--color-text-dim)]"
               />
             </div>
             <div>
@@ -269,7 +269,7 @@ export const LieuModal = ({
                   else if (!e.target.value) setGeocodeStatus("idle");
                 }}
                 placeholder="Ex: 4.5678"
-                className="w-full p-3 rounded-xl font-bold outline-none border-2 transition-[border-color] duration-150 text-sm bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)] focus:border-[var(--color-accent-violet)] placeholder:text-[var(--color-text-dim)]"
+                className="w-full p-3 rounded-xl font-bold outline-none border-2 transition-[border-color] duration-150 text-base bg-[var(--color-bg-input)] border-[var(--color-border)] text-[var(--color-text)] focus:border-[var(--color-accent-violet)] placeholder:text-[var(--color-text-dim)]"
               />
             </div>
           </div>

@@ -295,7 +295,7 @@ function AppInner({
 
       <AppHeader profile={profile} isViewer={isViewer} isPro={isPro} liveTime={liveTime} APP_VERSION={APP_VERSION} onOpenMenu={() => setMenuOpen(true)} />
 
-      <main className="relative px-5 -mt-10 pb-32 z-10">
+      <main className="app-main relative px-5 -mt-10 pb-[calc(9rem+env(safe-area-inset-bottom,0px))] z-10">
         <Suspense fallback={null}>
           {activeTab === "saisie" && !isViewer && <LazyVueSaisie {...saisieProps} />}
 

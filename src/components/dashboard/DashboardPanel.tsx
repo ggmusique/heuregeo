@@ -546,7 +546,7 @@ export function DashboardPanel({
             onChange={(e) => setSelectedPatronId(e.target.value || null)}
             style={{
               fontFamily: "'Syne', sans-serif",
-              fontSize: "13px",
+              fontSize: "16px",
               fontWeight: 600,
               color: selectedPatronId ? "var(--color-primary)" : "var(--color-text)",
               background: "var(--color-bg-input)",
@@ -577,14 +577,7 @@ export function DashboardPanel({
         </div>
       )}
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: kmEnabled ? "repeat(auto-fit, minmax(175px, 1fr))" : "repeat(auto-fit, minmax(200px, 1fr))",
-          gap: "14px",
-          marginBottom: "24px",
-        }}
-      >
+      <div className="dashboard-kpis">
         <KPICard
           icon="💶"
           label="CA cette semaine"
