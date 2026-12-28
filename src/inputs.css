@@ -57,7 +57,8 @@ input[type="time"]::selection {
 @media (max-width: 768px) {
   /* Prévenir le zoom automatique iOS Safari (déclenché par font-size < 16px) */
   input[type="time"],
-  select { font-size: 16px !important; }
+  select,
+  textarea { font-size: 16px !important; }
 }
 
 @media (min-width: 1024px) {
@@ -99,17 +100,17 @@ select option {
 
 .dark input[type="time"] {
   color: var(--color-text) !important;
-  background-color: rgba(255, 255, 255, 0.08) !important;
+  background-color: color-mix(in srgb, var(--color-text) 8%, transparent) !important;
   border: 2px solid color-mix(in srgb, var(--color-accent-violet) 30%, transparent) !important;
 }
 
 .dark input[type="time"]:hover {
-  background-color: rgba(255, 255, 255, 0.12) !important;
+  background-color: color-mix(in srgb, var(--color-text) 12%, transparent) !important;
   border-color: color-mix(in srgb, var(--color-accent-violet) 50%, transparent) !important;
 }
 
 .dark input[type="time"]:focus {
-  background-color: rgba(255, 255, 255, 0.15) !important;
+  background-color: color-mix(in srgb, var(--color-text) 15%, transparent) !important;
   border-color: var(--color-accent-violet) !important;
   outline: none !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent-violet) 20%, transparent) !important;
@@ -283,23 +284,23 @@ select option {
 .light input[type="text"][inputmode="numeric"] {
   color: var(--color-text) !important;
   -webkit-text-fill-color: var(--color-text) !important;
-  background-color: rgba(255, 255, 255, 0.8) !important;
+  background-color: color-mix(in srgb, var(--color-field) 80%, transparent) !important;
   border: 2px solid color-mix(in srgb, var(--color-accent-violet) 35%, transparent) !important;
 }
 
 .light input[type="time"] {
   color: var(--color-text) !important;
-  background-color: rgba(255, 255, 255, 0.8) !important;
+  background-color: color-mix(in srgb, var(--color-field) 80%, transparent) !important;
   border: 2px solid color-mix(in srgb, var(--color-accent-violet) 30%, transparent) !important;
 }
 
 .light input[type="time"]:hover {
-  background-color: rgba(255, 255, 255, 0.95) !important;
+  background-color: color-mix(in srgb, var(--color-field) 95%, transparent) !important;
   border-color: color-mix(in srgb, var(--color-accent-violet) 50%, transparent) !important;
 }
 
 .light input[type="time"]:focus {
-  background-color: rgba(255, 255, 255, 1) !important;
+  background-color: var(--color-field) !important;
   border-color: var(--color-accent-violet) !important;
   outline: none !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent-violet) 15%, transparent) !important;
@@ -357,7 +358,7 @@ select option {
 
 .light select {
   color: var(--color-text) !important;
-  background-color: rgba(255, 255, 255, 0.95) !important;
+  background-color: var(--color-field) !important;
 }
 
 .light select option {

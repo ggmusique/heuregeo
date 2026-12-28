@@ -603,7 +603,7 @@ export const MissionForm = ({
             maxLength={EN_NOIR_NOTE_MAX}
             rows={2}
             placeholder="Ex. : le client a demandé de rester après 17h"
-            className="w-full resize-none rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-field)] px-4 py-3 text-[12px] font-semibold text-[var(--color-text)] placeholder:text-[var(--color-text-dim)] focus:border-[var(--color-border-primary)] focus:outline-none"
+            className="w-full resize-none rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-field)] px-4 py-3 text-base font-semibold text-[var(--color-text)] placeholder:text-[var(--color-text-dim)] focus:border-[var(--color-border-primary)] focus:outline-none"
           />
         </label>
       ) : null}

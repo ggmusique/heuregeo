@@ -246,6 +246,7 @@ describe("MissionForm – soumission valide", () => {
     );
 
     fireEvent.click(screen.getByRole("switch", { name: /heures supplément client/i }));
+    expect(screen.getByPlaceholderText(/rester après 17h/i).className).toContain("text-base");
     fireEvent.change(screen.getByPlaceholderText(/rester après 17h/i), {
       target: { value: "Le client a demandé de rester après 17h" },
     });
