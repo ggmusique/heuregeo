@@ -74,16 +74,18 @@ export function AcceptInvitePage({ token }: AcceptInvitePageProps) {
             setState("error");
             return;
           }
+          const sessionEmail = (session.user.email ?? "").trim().toLowerCase();
+          const inviteEmail = (p.patron_email ?? "").trim().toLowerCase();
+          if (inviteEmail && sessionEmail && sessionEmail !== inviteEmail) {
+            setErrorMsg("Cette invitation est destinée à une autre adresse email.");
+            setState("error");
+            return;
+          }
           setState("confirm");
         } else {
-          // ── Bug 2 : détecter si un compte existe pour cet email ────────
-          const { data: hasAccount, error: probeErr } = await supabase
-            .rpc("patron_email_has_account", { p_email: p.patron_email });
-          if (!probeErr) {
-            const mode = hasAccount ? "login" : "signup";
-            setForcedAuthMode(mode);
-            setAuthMode(mode);
-          }
+          // L'appel anonyme a patron_email_has_account est volontairement omis :
+          // la RPC n'est plus executable sans connexion, et le formulaire
+          // propose deja Connexion et Inscription.
           setState("auth");
         }
       } catch (err) {

@@ -80,8 +80,14 @@ export async function checkRateLimit(
     .gte("created_at", windowStart);
 
   if (userCountError) {
-    // Fail open : ne pas bloquer l'app si la table est inaccessible
     console.error(`[rateLimit] check error user ${action}/${userId}:`, userCountError.message);
+    throw new Response(
+      JSON.stringify({ error: "Service temporairement indisponible. Réessayez plus tard." }),
+      {
+        status: 503,
+        headers: { ...corsHeaders(req), "Content-Type": "application/json" },
+      },
+    );
   } else if ((userCount ?? 0) >= maxCalls) {
     const resetAt = new Date(Date.now() + windowMinutes * 60 * 1000).toISOString();
     console.warn(`[rateLimit] exceeded user: action=${action} user=${userId} count=${userCount}/${maxCalls}`);
@@ -110,7 +116,17 @@ export async function checkRateLimit(
       .eq("ip_address", ipAddress)
       .gte("created_at", windowStart);
 
-    if (!ipCountError && (ipCount ?? 0) >= maxCallsPerIp) {
+    if (ipCountError) {
+      console.error(`[rateLimit] check error ip ${action}/${ipAddress}:`, ipCountError.message);
+      throw new Response(
+        JSON.stringify({ error: "Service temporairement indisponible. Réessayez plus tard." }),
+        {
+          status: 503,
+          headers: { ...corsHeaders(req), "Content-Type": "application/json" },
+        },
+      );
+    }
+    if ((ipCount ?? 0) >= maxCallsPerIp) {
       const resetAt = new Date(Date.now() + windowMinutes * 60 * 1000).toISOString();
       console.warn(`[rateLimit] exceeded ip: action=${action} ip=${ipAddress} count=${ipCount}/${maxCallsPerIp}`);
       throw new Response(
@@ -141,7 +157,13 @@ export async function checkRateLimit(
 
   if (insertError) {
     console.error(`[rateLimit] insert error for ${action}/${userId}:`, insertError.message);
-    // Fail open : ne pas bloquer l'utilisateur si l'insert échoue
+    throw new Response(
+      JSON.stringify({ error: "Service temporairement indisponible. Réessayez plus tard." }),
+      {
+        status: 503,
+        headers: { ...corsHeaders(req), "Content-Type": "application/json" },
+      },
+    );
   }
 
   // ── 4. Cleanup probabiliste (1/50) ────────────────────────────────────────
@@ -172,4 +194,6 @@ export const RATE_LIMITS = {
   SEND_PATRON_INVITE: { maxCalls: 20, windowMinutes: 60, maxCallsPerIp: 50 },
   /** Suppression d'utilisateur : max 5/heure (admin) */
   DELETE_USER: { maxCalls: 5, windowMinutes: 60 },
+  /** Annulation d'invitation patron : max 20/heure par user */
+  CANCEL_PATRON_INVITE: { maxCalls: 20, windowMinutes: 60 },
 } as const;

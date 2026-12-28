@@ -30,7 +30,7 @@ function authErrorMessage(error: unknown): string {
     return "Email ou mot de passe incorrect.";
   }
   if (lower.includes("user already registered")) {
-    return "Un compte existe déjà avec cet email.";
+    return "Inscription impossible. Vérifiez vos informations ou connectez-vous.";
   }
   if (lower.includes("email not confirmed")) {
     return "Confirmez votre email avant de vous connecter.";
@@ -66,11 +66,18 @@ export default function AuthGate({ children }: Props) {
     supabase.auth.getSession().then(async ({ data }) => {
       const activeSession = data.session;
       if (activeSession?.user) {
+        const { data: userData, error: userError } = await supabase.auth.getUser();
+        if (userError || !userData.user) {
+          await supabase.auth.signOut();
+          setSession(null);
+          setLoading(false);
+          return;
+        }
         // Vérifier que le profil existe encore (compte non supprimé)
         const { data: profile } = await supabase
           .from("profiles")
           .select("id")
-          .eq("id", activeSession.user.id)
+          .eq("id", userData.user.id)
           .maybeSingle();
         if (!profile) {
           // Profil supprimé → déconnexion forcée

@@ -4,8 +4,8 @@
 // Déploiement : supabase functions deploy cancel-patron-invite
 
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
-import { corsHeaders, handleCors } from "../_shared/auth.ts";
+import { corsHeaders, handleCors, requireAuth } from "../_shared/auth.ts";
+import { checkRateLimit, extractIpAddress, RATE_LIMITS } from "../_shared/rateLimit.ts";
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -13,28 +13,15 @@ serve(async (req: Request) => {
   }
 
   try {
-    // ── Vérification de l'appelant ──────────────────────────────────────────
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Non autorisé" }), {
-        status: 401,
-        headers: { ...corsHeaders(req), "Content-Type": "application/json" },
-      });
-    }
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    const adminClient = createClient(supabaseUrl, serviceRoleKey);
-
-    // Vérifier que l'appelant est bien authentifié
-    const jwt = authHeader.replace(/^Bearer\s+/i, "");
-    const { data: { user: caller }, error: callerError } = await adminClient.auth.getUser(jwt);
-    if (callerError || !caller) {
-      return new Response(JSON.stringify({ error: "Non authentifié" }), {
-        status: 401,
-        headers: { ...corsHeaders(req), "Content-Type": "application/json" },
-      });
-    }
+    const { user: caller, adminClient } = await requireAuth(req);
+    const ip = extractIpAddress(req);
+    await checkRateLimit(adminClient, {
+      action: "cancel_patron_invite",
+      userId: caller.id,
+      ipAddress: ip,
+      req,
+      ...RATE_LIMITS.CANCEL_PATRON_INVITE,
+    });
 
     // ── Lire le corps ───────────────────────────────────────────────────────
     let body: { invitation_id?: string } = {};
@@ -48,7 +35,6 @@ serve(async (req: Request) => {
       });
     }
     const { invitation_id } = body;
-    console.log("Body reçu:", JSON.stringify(body));
 
     if (!invitation_id) {
       return new Response(JSON.stringify({ error: "invitation_id manquant" }), {
@@ -102,15 +88,22 @@ serve(async (req: Request) => {
       }
     } else {
       // Invitation pending : supprimer l'utilisateur auth non confirmé si créé via Supabase invite
-      const { data: listData } = await adminClient.auth.admin.listUsers({ perPage: 1000 });
-      if (listData?.users) {
-        const unconfirmedUser = listData.users.find(
-          (u) =>
-            u.email === invitation.patron_email &&
-            !u.email_confirmed_at
-        );
-        if (unconfirmedUser) {
-          await adminClient.auth.admin.deleteUser(unconfirmedUser.id);
+      if (invitation.patron_email) {
+        const targetEmail = invitation.patron_email.trim().toLowerCase();
+        let page = 1;
+        let foundId: string | null = null;
+        while (page <= 5 && !foundId) {
+          const { data: listData } = await adminClient.auth.admin.listUsers({ page, perPage: 200 });
+          const users = listData?.users ?? [];
+          const unconfirmedUser = users.find(
+            (u) => (u.email ?? "").trim().toLowerCase() === targetEmail && !u.email_confirmed_at,
+          );
+          if (unconfirmedUser) foundId = unconfirmedUser.id;
+          if (users.length < 200) break;
+          page += 1;
+        }
+        if (foundId) {
+          await adminClient.auth.admin.deleteUser(foundId);
         }
       }
     }
@@ -134,6 +127,7 @@ serve(async (req: Request) => {
       headers: { ...corsHeaders(req), "Content-Type": "application/json" },
     });
   } catch (err) {
+    if (err instanceof Response) return err;
     console.error("Edge function error:", err);
     return new Response(JSON.stringify({ error: "Erreur interne" }), {
       status: 500,

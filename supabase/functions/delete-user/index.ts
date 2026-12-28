@@ -6,112 +6,74 @@
 // Déploiement : supabase functions deploy delete-user
 
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
-import { corsHeaders, handleCors } from "../_shared/auth.ts";
+import {
+  corsHeaders,
+  handleCors,
+  jsonError,
+  jsonOk,
+  requireAdmin,
+  requireAuth,
+} from "../_shared/auth.ts";
+import { checkRateLimit, extractIpAddress, RATE_LIMITS } from "../_shared/rateLimit.ts";
 
 serve(async (req: Request) => {
-  // Préflight CORS
   if (req.method === "OPTIONS") {
     return handleCors(req);
   }
 
+  if (req.method !== "POST") {
+    return jsonError("Méthode non autorisée", 405, req);
+  }
+
   try {
-    // ── Vérification de l'appelant ──────────────────────────────────────────
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Non autorisé" }), {
-        status: 401,
-        headers: { ...corsHeaders(req), "Content-Type": "application/json" },
-      });
-    }
+    const { user: caller, adminClient } = await requireAuth(req);
+    await requireAdmin(caller.id, adminClient, req);
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+    const ip = extractIpAddress(req);
+    await checkRateLimit(adminClient, {
+      action: "delete_user",
+      userId: caller.id,
+      ipAddress: ip,
+      req,
+      ...RATE_LIMITS.DELETE_USER,
+    });
 
-    // Vérifier que l'appelant est bien authentifié
-    const jwt = authHeader.replace(/^Bearer\s+/i, "");
-    const { data: { user: caller }, error: callerError } =
-      await adminClient.auth.getUser(jwt);
-    if (callerError || !caller) {
-      return new Response(JSON.stringify({ error: "Non authentifié" }), {
-        status: 401,
-        headers: { ...corsHeaders(req), "Content-Type": "application/json" },
-      });
-    }
-
-    // ── Vérifier que l'appelant est administrateur ──────────────────────────
-    const { data: callerProfile, error: profileError } = await adminClient
-      .from("profiles")
-      .select("is_admin")
-      .eq("id", caller.id)
-      .maybeSingle();
-
-    if (profileError || !callerProfile?.is_admin) {
-      return new Response(JSON.stringify({ error: "Accès réservé aux administrateurs" }), {
-        status: 403,
-        headers: { ...corsHeaders(req), "Content-Type": "application/json" },
-      });
-    }
-
-    // ── Lire le corps ───────────────────────────────────────────────────────
     let body: { user_id?: string } = {};
     try {
       body = await req.json();
     } catch {
-      return new Response(JSON.stringify({ error: "Body JSON invalide ou vide" }), {
-        status: 400,
-        headers: { ...corsHeaders(req), "Content-Type": "application/json" },
-      });
+      return jsonError("Body JSON invalide ou vide", 400, req);
     }
 
     const { user_id } = body;
     if (!user_id) {
-      return new Response(JSON.stringify({ error: "user_id manquant" }), {
-        status: 400,
-        headers: { ...corsHeaders(req), "Content-Type": "application/json" },
-      });
+      return jsonError("user_id manquant", 400, req);
     }
 
-    // Empêcher l'auto-suppression
     if (user_id === caller.id) {
-      return new Response(JSON.stringify({ error: "Vous ne pouvez pas supprimer votre propre compte" }), {
-        status: 400,
-        headers: { ...corsHeaders(req), "Content-Type": "application/json" },
-      });
+      return jsonError("Vous ne pouvez pas supprimer votre propre compte", 400, req);
     }
 
-    // ── 1. Supprimer le profil (respecte l'ordre des FK) ────────────────────
     const { error: deleteProfileError } = await adminClient
       .from("profiles")
       .delete()
       .eq("id", user_id);
     if (deleteProfileError) {
       console.error("Erreur suppression profiles:", deleteProfileError.message);
-      return new Response(JSON.stringify({ error: deleteProfileError.message }), {
-        status: 500,
-        headers: { ...corsHeaders(req), "Content-Type": "application/json" },
-      });
+      return jsonError("Erreur lors de la suppression du compte", 500, req);
     }
 
-    // ── 2. Supprimer le compte dans auth.users ───────────────────────────────
     const { error: authError } = await adminClient.auth.admin.deleteUser(user_id);
     if (authError) {
       console.error("Erreur suppression auth.users:", authError.message);
-      return new Response(JSON.stringify({ error: authError.message }), {
-        status: 500,
-        headers: { ...corsHeaders(req), "Content-Type": "application/json" },
-      });
+      return jsonError("Erreur lors de la suppression du compte", 500, req);
     }
 
-    return new Response(JSON.stringify({ success: true }), {
-      status: 200,
-      headers: { ...corsHeaders(req), "Content-Type": "application/json" },
-    });
+    return jsonOk({ success: true }, 200, req);
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Erreur interne";
-    console.error("Erreur inattendue:", message);
-    return new Response(JSON.stringify({ error: message }), {
+    if (err instanceof Response) return err;
+    console.error("Erreur inattendue:", err instanceof Error ? err.message : "Erreur interne");
+    return new Response(JSON.stringify({ error: "Erreur interne" }), {
       status: 500,
       headers: { ...corsHeaders(req), "Content-Type": "application/json" },
     });

@@ -76,9 +76,21 @@ export const useProfile = (user: AuthUser | null | undefined): UseProfileReturn 
       if (!user?.id) return { error: "Non connecté" };
       setSaving(true);
       try {
+        const {
+          is_admin: _ignoredAdmin,
+          role: _ignoredRole,
+          owner_id: _ignoredOwner,
+          patron_id: _ignoredPatron,
+          status: _ignoredStatus,
+          ...safeUpdates
+        } = updates as Partial<UserProfile> & {
+          owner_id?: unknown;
+          patron_id?: unknown;
+          status?: unknown;
+        };
         const { data, error } = await supabase
           .from("profiles")
-          .upsert({ id: user.id, ...updates, updated_at: new Date().toISOString() })
+          .upsert({ id: user.id, ...safeUpdates, updated_at: new Date().toISOString() })
           .select()
           .single();
 
