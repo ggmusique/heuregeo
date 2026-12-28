@@ -61,6 +61,41 @@ serve(async (req: Request) => {
     validateEmail(patron_email, req);            // Format email valide
     validateOrigin(planning_url, req);           // URL dans la whitelist de l'app
 
+    const targetEmail = String(patron_email).trim().toLowerCase();
+    const { data: ownedPatrons, error: patronsError } = await adminClient
+      .from("patrons")
+      .select("email")
+      .eq("user_id", user.id);
+    if (patronsError) {
+      logger.error("send-planning-email", "Lecture patrons impossible", {
+        error: patronsError.message,
+      });
+      return jsonError("Erreur lors de l'envoi de l'email. Veuillez réessayer.", 500, req);
+    }
+
+    const { data: ownedInvites, error: invitesError } = await adminClient
+      .from("patron_invitations")
+      .select("patron_email")
+      .eq("owner_id", user.id);
+    if (invitesError) {
+      logger.error("send-planning-email", "Lecture invitations impossible", {
+        error: invitesError.message,
+      });
+      return jsonError("Erreur lors de l'envoi de l'email. Veuillez réessayer.", 500, req);
+    }
+
+    const allowedEmails = new Set(
+      [
+        ...(ownedPatrons ?? []).map((row) => row.email),
+        ...(ownedInvites ?? []).map((row) => row.patron_email),
+      ]
+        .map((value) => (typeof value === "string" ? value.trim().toLowerCase() : ""))
+        .filter(Boolean),
+    );
+    if (!allowedEmails.has(targetEmail)) {
+      return jsonError("Destinataire non autorisé", 403, req);
+    }
+
     // ── Récupérer les credentials Gmail ────────────────────────────────────
     const gmailUser = Deno.env.get("GMAIL_USER");
     const gmailPassword = Deno.env.get("GMAIL_APP_PASSWORD");
