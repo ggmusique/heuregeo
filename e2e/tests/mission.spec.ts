@@ -5,18 +5,18 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { test, expect } from "@playwright/test";
-import { waitForNoSpinner } from "../helpers/navigation";
+import { waitForAuthenticatedApp } from "../helpers/navigation";
 
 const TEST_CLIENT = `TEST_E2E_${Date.now()}`;
 
 test.describe("Gestion des missions", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
-    await waitForNoSpinner(page);
+    await waitForAuthenticatedApp(page);
     const saisieButton = page.getByRole("button", { name: /saisie/i }).first();
     if (await saisieButton.isVisible({ timeout: 3_000 })) {
       await saisieButton.click();
-      await waitForNoSpinner(page);
+      await waitForAuthenticatedApp(page);
     }
   });
 

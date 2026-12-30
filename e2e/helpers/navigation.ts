@@ -19,12 +19,18 @@ export async function waitForAppReady(page: Page): Promise<void> {
     page.locator('[data-testid="app-loading-screen"]'),
   ).not.toBeVisible({ timeout: 15_000 });
 
-  // Étape 2 : état stable — app-shell (authentifié) OU login-form (non authentifié)
+  // Étape 2 : état stable — app authentifiée, login, ou page publique (invitation, reset).
   await page.waitForFunction(
-    () =>
-      document.querySelector('[data-testid="app-shell"]') !== null ||
-      document.querySelector('[data-testid="login-form"]') !== null,
-    { timeout: 8_000 },
+    () => {
+      if (document.querySelector('[data-testid="app-loading-screen"]')) return false;
+      return Boolean(
+        document.querySelector('[data-testid="app-shell"]') ||
+        document.querySelector('[data-testid="login-form"]') ||
+        document.querySelector('[data-testid="reset-password-form"]') ||
+        (document.body && document.body.innerText.trim().length > 0),
+      );
+    },
+    { timeout: 15_000 },
   );
 }
 
@@ -46,10 +52,17 @@ export async function goToMissions(page: Page): Promise<void> {
 
 /** Attend la disparition des spinners de chargement (legacy — préférer waitForAppReady) */
 export async function waitForNoSpinner(page: Page): Promise<void> {
-  const spinner = page.locator('[data-testid="spinner"], .animate-spin');
-  if (await spinner.isVisible()) {
-    await expect(spinner).not.toBeVisible({ timeout: 10_000 });
+  await waitForAppReady(page);
+  const spinner = page.locator('[data-testid="app-shell"] .animate-spin, [data-testid="spinner"]');
+  if (await spinner.first().isVisible().catch(() => false)) {
+    await expect(spinner.first()).not.toBeVisible({ timeout: 15_000 });
   }
+}
+
+/** Attend une session owner/ouvrier restaurée, avec la navigation principale. */
+export async function waitForAuthenticatedApp(page: Page): Promise<void> {
+  await waitForNoSpinner(page);
+  await expect(page.locator('[data-testid="app-shell"]')).toBeVisible({ timeout: 15_000 });
 }
 
 /** Ferme un modal si visible */

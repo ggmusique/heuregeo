@@ -107,7 +107,7 @@ test.describe("UX 1 · Navbar — Navigation onglets (iPhone 15 WebKit)", () => 
 
       expect(
         result.became_active,
-        `L'onglet "${tab}" n'est pas passé à l'état actif après le clic (className sans "text-white")`,
+        `L'onglet "${tab}" n'est pas passé à l'état actif après le clic (aria-current absent)`,
       ).toBe(true);
 
       // Page toujours responsive (pas de gel React, pas d'écran blanc)
@@ -677,7 +677,7 @@ test.describe("UX 8 · États actifs UI — Cohérence et unicité", () => {
     for (const btn of buttons) {
       if (!(await btn.isVisible().catch(() => false))) continue;
       const isActive = await btn
-        .evaluate((el) => el.className.includes("text-white"))
+        .evaluate((el) => el.getAttribute("aria-current") === "page")
         .catch(() => false);
       if (isActive) activeCount++;
     }
@@ -699,26 +699,26 @@ test.describe("UX 8 · États actifs UI — Cohérence et unicité", () => {
     await assertPageResponsive(page);
   });
 
-  test("8.3 État actif visuellement distinct (text-white présent)", async ({ page }, testInfo) => {
+  test("8.3 État actif visuellement distinct (aria-current présent)", async ({ page }, testInfo) => {
     const navBtns = page.locator('[data-testid="mobile-navbar"] button');
     const count = await navBtns.count();
-    let foundActiveWithWhite = false;
+    let foundActive = false;
 
     for (let i = 0; i < count; i++) {
       const btn = navBtns.nth(i);
       if (!(await btn.isVisible().catch(() => false))) continue;
 
-      const isActive = await btn.evaluate((el) => el.className.includes("text-white"));
+      const isActive = await btn.evaluate((el) => el.getAttribute("aria-current") === "page");
       if (isActive) {
-        foundActiveWithWhite = true;
+        foundActive = true;
         const color = await btn.evaluate((el) => getComputedStyle(el).color);
         console.log(`[UX] Onglet actif — computed color: ${color}`);
       }
     }
 
     expect(
-      foundActiveWithWhite,
-      "Aucun onglet n'a l'état actif visible (text-white) — contraste potentiellement insuffisant",
+      foundActive,
+      "Aucun onglet n'a l'état actif visible (aria-current) — contraste potentiellement insuffisant",
     ).toBe(true);
 
     await captureMobileView(page, "ux-navbar-active-state", testInfo);

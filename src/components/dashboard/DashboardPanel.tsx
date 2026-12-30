@@ -65,6 +65,7 @@ interface DashboardPanelProps {
   kmSettings?: KmSettings | null;
   domicileLatLng?: { lat: number; lng: number } | null;
   agendaEvents?: AgendaEvent[];
+  agendaEnabled?: boolean;
 }
 
 export function DashboardPanel({
@@ -78,6 +79,7 @@ export function DashboardPanel({
   kmSettings = null,
   domicileLatLng = null,
   agendaEvents = [],
+  agendaEnabled: agendaEnabledProp,
 }: DashboardPanelProps) {
   const { darkMode } = useDarkMode();
   const chartRef = useRef<HTMLCanvasElement | null>(null);
@@ -146,7 +148,9 @@ export function DashboardPanel({
       }, 0);
   }, [agendaEvents, todayIso, now]);
 
-  const agendaEnabled = profile?.features?.agenda === true;
+  const agendaEnabled =
+    agendaEnabledProp ??
+    (profile?.features?.agenda === true || profile?.features?.access_agenda === true);
   const congesAnnuels = profile?.conges_annuels ?? null;
 
   const filteredMissions = useMemo(() => {

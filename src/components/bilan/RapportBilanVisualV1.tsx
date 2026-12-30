@@ -4,6 +4,7 @@ import { DeficitCoverBanner } from "./DeficitCoverBanner";
 import { WeatherIcon } from "../common/WeatherIcon";
 import { EnNoirBadge } from "../mission/EnNoirBadge";
 import { formatDateFR, formatEuro } from "../../utils/formatters";
+import { formatPeriodRange } from "../../lib/bilanPeriods";
 import type { FraisDivers } from "../../types/entities";
 import type { BilanContent, BilanGroupedRow, MissionWithWeather } from "../../types/bilan";
 import type { ContractCalculationResult } from "../../features/contracts";
@@ -250,7 +251,6 @@ export function RapportBilanVisualV1({
   const impayePrecedent = Number(bilanContent?.impayePrecedent ?? 0);
   const allocAcompteDates = bilanContent?.allocAcompteDates ?? [];
 
-  const showResteKpi = !bilanPaye && resteAPercevoir > 0;
   const showReserveKpi = isProContractEnabled;
   const contractualExternalHours = Math.max(0, Math.min(resolvedContractMetrics.workedHours, resolvedContractMetrics.quotaHours));
   const overtimeHours = Math.max(0, resolvedContractMetrics.quotaOverflowHours);
@@ -291,27 +291,17 @@ export function RapportBilanVisualV1({
 
   const displayTitle = title || activePeriod.label;
   const periodRangeLabel = useMemo(() => {
-    const source = allPeriodMissions.length > 0 ? allPeriodMissions : [];
-    if (source.length === 0) return subtitle || activePeriod.helper;
-    const dates = source
-      .map((mission) => mission.date_iso || mission.date_mission)
-      .filter((date): date is string => Boolean(date))
-      .map((date) => new Date(date))
-      .filter((date) => !Number.isNaN(date.getTime()))
-      .sort((a, b) => a.getTime() - b.getTime());
-    if (dates.length === 0) return subtitle || activePeriod.helper;
-    const start = dates[0];
-    const end = dates[dates.length - 1];
-    const startLabel = start.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
-    const endLabel = end.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-    return `du ${startLabel} au ${endLabel}`;
-  }, [activePeriod.helper, missionsData, subtitle]);
+    if (bilanPeriodType && selectedPeriodValue) {
+      const range = formatPeriodRange(bilanPeriodType, selectedPeriodValue);
+      if (range) return range;
+    }
+    return subtitle || activePeriod.helper;
+  }, [activePeriod.helper, bilanPeriodType, selectedPeriodValue, subtitle]);
 
   const acompteDateStr = isWeekView && allocAcompteDates.length > 0
     ? `du ${formatDateFR(allocAcompteDates[0])}`
     : "";
   const secondaryKpis = [
-    showResteKpi ? { key: "reste", label: "Reste à percevoir", value: formatEuro(resteAPercevoir), tone: "green" as const, icon: <Banknote size={16} /> } : null,
     impayePrecedent > 0 ? { key: "impaye", label: "Impayé précédent", value: formatEuro(impayePrecedent), tone: "cyan" as const, icon: <Banknote size={16} /> } : null,
     isWeekView && totalAcomptes > 0 ? { key: "acompte", label: `Acomptes déduits ${acompteDateStr}`.trim(), value: `-${formatEuro(totalAcomptes)}`, tone: "danger" as const, icon: <Banknote size={16} /> } : null,
   ].filter((kpi): kpi is NonNullable<typeof kpi> => Boolean(kpi));

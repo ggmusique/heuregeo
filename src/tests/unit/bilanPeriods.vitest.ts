@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { PERIOD_TYPES } from "../../constants/bilanPeriods";
-import { buildGroupedData } from "../../lib/bilanPeriods";
+import { buildGroupedData, formatPeriodRange } from "../../lib/bilanPeriods";
 import type { Mission } from "../../types/entities";
 
 function makeMission(overrides: Partial<Mission> = {}): Mission {
@@ -100,5 +100,16 @@ describe("buildGroupedData", () => {
     expect(grouped[0]?.paymentStatus).toBe("partial");
     expect(grouped[0]?.paymentLabel).toBe("1/2 semaines payées");
     expect(grouped[0]?.paymentRemaining).toBe(180);
+  });
+});
+
+describe("formatPeriodRange", () => {
+  it("affiche toute la semaine, pas seulement le jour de la mission", () => {
+    const range = formatPeriodRange(PERIOD_TYPES.SEMAINE, "53");
+    expect(range.startsWith("du ")).toBe(true);
+    expect(range).toContain(" au ");
+    expect(range).not.toBe("du 30 décembre au 30 décembre 2026");
+    const [start, end] = range.replace(/^du /, "").split(" au ");
+    expect(start).not.toBe(end?.replace(/ \d{4}$/, ""));
   });
 });

@@ -4,9 +4,9 @@
  * Tests prioritaires — Point 2 : Nom affiché dans PatronView
  *
  * Logique testée (miroir exact du useEffect de PatronViewInner) :
- *   • access.patronNom fourni → utilisé directement, pas d'appel DB
- *   • access.patronNom absent → requête vers la table "patrons" (pas "profiles")
- *   • Jamais depuis "target_name" (colonne inexistante dans le schéma)
+ *   • access.patronNom fourni → affiché immédiatement
+ *   • patronId fourni → la table "patrons" reste la source de vérité
+ *   • Jamais de lecture de la table "profiles"
  *   • Valeur par défaut "Patron" si aucun nom ni patronId
  *
  * On reproduit le hook interne via renderHook pour tester le comportement
@@ -32,15 +32,9 @@ function usePatronNom(access: {
   );
 
   useEffect(() => {
-    // Chemin 1 : nom déjà connu → utilisation directe, pas de requête DB
-    if (access.patronNom) {
-      setPatronNom(access.patronNom);
-      return;
-    }
-    // Chemin 2 : pas de patronId → impossible de charger
+    if (access.patronNom) setPatronNom(access.patronNom);
     if (!access.patronId) return;
 
-    // Chemin 3 : requête vers la table "patrons" (jamais "profiles")
     supabase
       .from("patrons")
       .select("nom")
@@ -66,19 +60,27 @@ describe("PatronView — résolution du nom patron", () => {
     expect(result.current).toBe("Michel");
   });
 
-  it("n'appelle pas supabase.from('patrons') quand patronNom est déjà connu", async () => {
+  it("interroge la table 'patrons' même si un nom d'invitation est déjà connu", async () => {
     const fromSpy = vi.mocked(supabase.from);
-
-    renderHook(() =>
-      usePatronNom({ patronNom: "Michel", patronId: "patron-uuid" })
+    fromSpy.mockImplementationOnce(
+      () =>
+        ({
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          maybeSingle: vi
+            .fn()
+            .mockResolvedValue({ data: { nom: "TEST_RECETTE_PATRON" }, error: null }),
+        }) as unknown as ReturnType<typeof supabase.from>
     );
 
-    // Laisser les effets React s'exécuter
-    await act(async () => {});
+    const { result } = renderHook(() =>
+      usePatronNom({ patronNom: "test test", patronId: "patron-uuid" })
+    );
 
-    // Aucun appel vers la table "patrons" ne doit avoir eu lieu
-    const patronCalls = fromSpy.mock.calls.filter((c) => c[0] === "patrons");
-    expect(patronCalls.length).toBe(0);
+    await waitFor(() => {
+      expect(result.current).toBe("TEST_RECETTE_PATRON");
+    });
+    expect(fromSpy.mock.calls.some((c) => c[0] === "patrons")).toBe(true);
   });
 
   it("interroge la table 'patrons' (et non 'profiles') quand patronNom est absent", async () => {
@@ -123,9 +125,7 @@ describe("PatronView — résolution du nom patron", () => {
     expect(profilesCalls.length).toBe(0);
   });
 
-  it("ne fait jamais référence à une colonne 'target_name' (colonne inexistante)", async () => {
-    // "target_name" n'existe pas dans le schéma — ce test garantit
-    // que la logique de résolution du nom n'utilise que les colonnes légitimes.
+  it("lit la colonne 'nom' de la table patrons", async () => {
     const fromSpy = vi.mocked(supabase.from);
 
     // Espionner les appels select() pour vérifier les colonnes demandées

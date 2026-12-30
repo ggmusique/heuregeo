@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "../services/supabase";
 import type { PatronInvitation } from "../types/profile";
+import { resolveOwnerNameFromInvitation } from "../lib/patronInvitationNames";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -138,7 +139,7 @@ export function useInvitations(): UseInvitationsReturn {
       setAcceptedConnections(
         (accepted ?? []).map((inv: any) => ({
           ...inv,
-          other_name: inv.target_name ?? null,
+          other_name: resolveOwnerNameFromInvitation(inv),
         }))
       );
 
@@ -153,13 +154,6 @@ export function useInvitations(): UseInvitationsReturn {
       const patronSentToMe      = (sent     ?? []).filter((i: any) => i.initiated_by === 'patron');
       const patronInitiatedByMe = (received ?? []).filter((i: any) => i.initiated_by === 'patron');
       const ownerSentToMe       = (received ?? []).filter((i: any) => i.initiated_by === 'owner');
-
-      console.log('[useInvitations] load', {
-        ownerInitiatedByMe:  ownerInitiatedByMe.length,
-        patronSentToMe:      patronSentToMe.length,
-        patronInitiatedByMe: patronInitiatedByMe.length,
-        ownerSentToMe:       ownerSentToMe.length,
-      });
 
       const enrichedSent: InAppInvitation[] = [
         // J'ai initié en tant qu'ouvrier → l'autre est le patron
@@ -250,8 +244,8 @@ export function useInvitations(): UseInvitationsReturn {
         const { error: rpcErr } = await supabase.rpc("create_inapp_invitation", {
           p_target_invite_code: targetInviteCode.trim().toUpperCase(),
           p_initiated_by: initiatedBy,
-          p_access_agenda: opts?.accessAgenda ?? false,
-          p_access_dashboard: opts?.accessDashboard ?? false,
+          p_access_agenda: opts?.accessAgenda ?? true,
+          p_access_dashboard: opts?.accessDashboard ?? true,
         });
         if (rpcErr) throw rpcErr;
         await load();

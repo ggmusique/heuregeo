@@ -36,6 +36,7 @@ export function AppNavBar({ activeTab, setActiveTab, proNavItems }: Props) {
               variant={isActive ? "primary" : "ghost"}
               size="md"
               fullWidth
+              aria-current={isActive ? "page" : undefined}
               onClick={() => {
                 setActiveTab(item.key);
                 if (typeof item.onClick === "function") item.onClick();

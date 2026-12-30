@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { formatEuro, formatDateFR } from "../utils/formatters";
 import { getWeekNumber } from "../utils/dateUtils";
 import { useLabels } from "../contexts/LabelsContext";
@@ -16,6 +16,7 @@ interface Props {
   historiquePatronId: string | null;
   historiqueTab: string;
   loadingHistorique: boolean;
+  historiqueReady?: boolean;
 
   // Données
   patrons: Patron[];
@@ -42,6 +43,7 @@ export const HistoriqueTab = ({
   historiquePatronId,
   historiqueTab,
   loadingHistorique,
+  historiqueReady = false,
 
   // Données
   patrons,
@@ -64,6 +66,10 @@ export const HistoriqueTab = ({
 
   // When viewer, use their fixed patron_id for all filtering
   const effectivePatronId = isViewer ? viewerPatronId : historiquePatronId;
+
+  useEffect(() => {
+    onLoadHistorique(effectivePatronId);
+  }, [effectivePatronId, onLoadHistorique]);
 
   // ── Statistiques (local toggle) ───────────────────────────────────────────
   const [showStats, setShowStats] = useState(false);
@@ -383,8 +389,14 @@ export const HistoriqueTab = ({
             >
               {filteredImpayes.length === 0 ? (
                 <div className="text-center py-6">
-                  <p className="text-3xl mb-2">🎉</p>
-                  <p className="text-sm opacity-60 font-bold">Aucun impayé !</p>
+                  {!historiqueReady || loadingHistorique ? (
+                    <p className="text-sm opacity-60 font-bold">Chargement de l'historique...</p>
+                  ) : (
+                    <>
+                      <p className="text-3xl mb-2">🎉</p>
+                      <p className="text-sm opacity-60 font-bold">Aucun impayé !</p>
+                    </>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-2">

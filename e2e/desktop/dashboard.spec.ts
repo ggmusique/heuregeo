@@ -7,13 +7,13 @@
 // ──────────────────────────────────────────────────────────────────
 
 import { test, expect } from "@playwright/test";
-import { waitForNoSpinner } from "../helpers/navigation";
+import { waitForAuthenticatedApp, waitForNoSpinner } from "../helpers/navigation";
 import { captureScreen } from "../helpers/screenshot";
 
 test.describe("Dashboard", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
-    await waitForNoSpinner(page);
+    await waitForAuthenticatedApp(page);
   });
 
   // ── Chargement ─────────────────────────────────────────────────
@@ -22,7 +22,7 @@ test.describe("Dashboard", () => {
     await expect(page.locator('[data-testid="error-boundary"], .error-boundary')).not.toBeVisible();
 
     // L'application est montée (main ou app root présent)
-    await expect(page.locator("main, #app, #root")).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator("main").first()).toBeVisible({ timeout: 10_000 });
 
     await captureScreen(page, `dashboard-loaded-${browserName}`, testInfo);
   });
@@ -55,11 +55,14 @@ test.describe("Dashboard", () => {
       // Timeout réseau acceptable si le serveur est lent
     });
 
-    await waitForNoSpinner(page);
+    await waitForAuthenticatedApp(page);
+
+    await page.locator('[data-testid="mobile-navbar"]').getByRole("button", { name: /dashboard/i }).click();
+    await waitForAuthenticatedApp(page);
 
     // Au moins un bloc de contenu visible (dashboard, missions, bilan...)
     const contentArea = page.locator(
-      '[data-testid="dashboard"], [data-testid="kpi-card"], section, .card, main > div',
+      '[data-testid="dashboard"], [data-testid="kpi-card"], .dashboard-kpis, section, .card, main > div',
     ).first();
 
     await expect(contentArea).toBeVisible({ timeout: 10_000 });

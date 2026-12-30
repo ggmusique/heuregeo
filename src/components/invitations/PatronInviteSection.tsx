@@ -60,6 +60,7 @@ export function PatronInviteSection({ onAccessChange }: { onAccessChange?: () =>
   const {
     pendingSent,
     pendingReceived,
+    acceptedConnections,
     loading,
     error,
     searchResult,
@@ -151,6 +152,43 @@ export function PatronInviteSection({ onAccessChange }: { onAccessChange?: () =>
       {error && (
         <div className="rounded-xl border border-[var(--color-error)]/30 bg-[var(--color-error)]/10 px-4 py-3 text-sm text-[var(--color-error)]">
           {error}
+        </div>
+      )}
+
+      {/* ── Bloc 0: Ouvriers connectés ── */}
+      {acceptedConnections.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-[10px] font-black uppercase tracking-widest text-[var(--color-text-muted)] px-1">
+            Ouvriers connectés ({acceptedConnections.length})
+          </p>
+          {acceptedConnections.map((inv) => (
+            <div
+              key={inv.id}
+              className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5 flex items-center gap-3"
+            >
+              <div className="w-9 h-9 rounded-full flex-shrink-0 flex items-center justify-center bg-[var(--color-surface-offset)] border border-[var(--color-border)] text-[var(--color-text-muted)]">
+                <IconUser />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-sm text-[var(--color-text)] truncate">
+                  {inv.other_name || "Ouvrier"}
+                </p>
+                <p className="text-[10px] text-[var(--color-text-muted)]">Connexion active</p>
+                <div className="flex gap-1.5 mt-1">
+                  {inv.access_agenda && (
+                    <span className="text-[9px] border border-[var(--color-border)] rounded px-1.5 py-0.5 text-[var(--color-text-muted)] uppercase tracking-wider">
+                      Agenda
+                    </span>
+                  )}
+                  {inv.access_dashboard && (
+                    <span className="text-[9px] border border-[var(--color-border)] rounded px-1.5 py-0.5 text-[var(--color-text-muted)] uppercase tracking-wider">
+                      Dashboard
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
@@ -311,7 +349,7 @@ export function PatronInviteSection({ onAccessChange }: { onAccessChange?: () =>
         </div>
       )}
 
-      {pendingReceived.length === 0 && pendingSent.length === 0 && (
+      {pendingReceived.length === 0 && pendingSent.length === 0 && acceptedConnections.length === 0 && (
         <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-offset)] px-4 py-8 text-center">
           <p className="text-sm text-[var(--color-text-muted)]">Aucune connexion en attente</p>
         </div>

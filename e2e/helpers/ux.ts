@@ -15,7 +15,7 @@
 // Règles :
 //   • 0 waitForTimeout() — expect() et waitForFunction() uniquement
 //   • Compatible AGENTS.md (CSS vars, 4 thèmes, design system)
-//   • L'état actif d'un onglet = className contient "text-white"
+//   • L'état actif d'un onglet = aria-current="page"
 //     (valable pour le mode pro et le mode non-pro d'AppNavBar)
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -27,7 +27,7 @@ import { type Page, expect } from "@playwright/test";
  * Clique sur un onglet de la navbar mobile (data-testid="mobile-navbar")
  * et attend que React flush la mise à jour d'état.
  *
- * L'état actif = le bouton gagne la classe "text-white" (gradient actif).
+ * L'état actif = le bouton porte aria-current="page".
  * Valable pour les deux modes de rendu (pro / non-pro) d'AppNavBar.
  *
  * Retourne { clicked: false } si l'onglet n'est pas visible (permission absente).
@@ -50,14 +50,14 @@ export async function clickNavTab(
   );
 
   const became_active = await btn
-    .evaluate((el) => el.className.includes("text-white"))
+    .evaluate((el) => el.getAttribute("aria-current") === "page")
     .catch(() => false);
 
   return { clicked: true, became_active };
 }
 
 /**
- * Vérifie qu'un onglet navbar est dans l'état actif (className contient "text-white").
+ * Vérifie qu'un onglet navbar est dans l'état actif (aria-current="page").
  * Retourne false si l'onglet n'est pas trouvé.
  */
 export async function assertNavTabActive(
@@ -69,7 +69,7 @@ export async function assertNavTabActive(
 
   if (!(await btn.isVisible({ timeout: 3_000 }).catch(() => false))) return false;
 
-  return btn.evaluate((el) => el.className.includes("text-white")).catch(() => false);
+  return btn.evaluate((el) => el.getAttribute("aria-current") === "page").catch(() => false);
 }
 
 // ── Santé de la page ──────────────────────────────────────────────────────────

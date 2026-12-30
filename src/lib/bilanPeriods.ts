@@ -121,6 +121,29 @@ export function formatPeriodLabel(periodType: string, val: string | number): str
   return sVal;
 }
 
+function parseIsoLocalDate(iso: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) return null;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** Libellé de plage calendaire (semaine / mois / année), indépendant des dates de mission. */
+export function formatPeriodRange(periodType: string, periodValue: string | number): string {
+  if (!periodValue) return "";
+  const { debutPeriode, finPeriode } = computePeriodDates(periodType, String(periodValue));
+  const start = parseIsoLocalDate(debutPeriode);
+  const end = parseIsoLocalDate(finPeriode);
+  if (!start || !end) return "";
+
+  const startLabel = start.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+  const endLabel = end.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  if (debutPeriode === finPeriode) {
+    return `le ${endLabel}`;
+  }
+  return `du ${startLabel} au ${endLabel}`;
+}
+
 /**
  * Calcule les dates de début et de fin pour une période donnée.
  */

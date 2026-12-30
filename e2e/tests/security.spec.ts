@@ -10,21 +10,6 @@ import { waitForNoSpinner } from "../helpers/navigation";
 
 test.describe("Isolation multi-utilisateur", () => {
   test("9. Un utilisateur ne voit pas les missions d'un autre", async ({ page, browser }) => {
-    // Page 1 : owner (session sauvegardée par config Playwright)
-    await page.goto("/");
-    await waitForNoSpinner(page);
-
-    // Ouvrir les missions de l'owner
-    const missionNav = page.getByRole("link", { name: /missions/i }).first();
-    if (await missionNav.isVisible({ timeout: 3_000 })) {
-      await missionNav.click();
-    }
-    await waitForNoSpinner(page);
-
-    // Récupérer la liste des missions de l'owner (texte de la page)
-    const ownerContent = await page.textContent("main, [data-testid='missions-list']") ?? "";
-
-    // Page 2 : userB (contexte séparé)
     const userBStorageState = "e2e/.auth/userB.json";
     let userBHasSession = true;
     try {
@@ -41,6 +26,21 @@ test.describe("Isolation multi-utilisateur", () => {
       test.skip(true, "Session userB non configurée");
       return;
     }
+
+    // Page 1 : owner (session sauvegardée par config Playwright)
+    await page.goto("/");
+    await waitForNoSpinner(page);
+    await expect(page.locator('[data-testid="app-shell"]')).toBeVisible({ timeout: 15_000 });
+
+    // Ouvrir les missions de l'owner
+    const missionNav = page.getByRole("link", { name: /missions/i }).first();
+    if (await missionNav.isVisible({ timeout: 3_000 })) {
+      await missionNav.click();
+    }
+    await waitForNoSpinner(page);
+
+    // Récupérer la liste des missions de l'owner (texte de la page)
+    const ownerContent = await page.textContent("main, [data-testid='missions-list']") ?? "";
 
     const userBContext = await browser.newContext({ storageState: userBStorageState });
     const userBPage = await userBContext.newPage();
@@ -131,14 +131,9 @@ test.describe("Isolation multi-utilisateur", () => {
 
     // La page doit afficher une erreur (pas un crash)
     await waitForNoSpinner(page);
+    await expect(page.getByText(/expiré|invalide|erreur/i).first()).toBeVisible({ timeout: 15_000 });
 
-    const container = page.locator("body");
-    await expect(container).toBeVisible({ timeout: 10_000 });
-    const errorOrContent = (await container.textContent()) ?? "";
-
-    // Doit afficher un message d'erreur (et pas un token ou données sensibles)
-    expect(errorOrContent).toBeTruthy();
-    expect(errorOrContent).toMatch(/expiré|invalide|erreur/i);
+    const errorOrContent = (await page.locator("body").textContent()) ?? "";
     expect(errorOrContent).not.toMatch(/service_role/i);
     expect(errorOrContent).not.toMatch(/secret/i);
     expect(errorOrContent).not.toMatch(/SUPABASE_/i);
@@ -165,19 +160,19 @@ test.describe("Protection XSS", () => {
       await missionNav.click();
     }
 
-    const addButton = page
-      .getByRole("button", { name: /nouvelle mission|ajouter|créer/i })
-      .first();
-    if (await addButton.isVisible({ timeout: 5_000 })) {
-      await addButton.click();
-
-      const clientInput = page.getByLabel(/client/i).first();
-      if (await clientInput.isVisible({ timeout: 3_000 })) {
-        // Tentative d'injection XSS
-        await clientInput.fill('<script>alert("xss")</script>');
-
-        // Attendre un moment pour voir si l'alerte se déclenche
-        await page.waitForTimeout(1_000);
+    const textField = page.locator('input[type="text"], input:not([type]), textarea').first();
+    if (await textField.isVisible({ timeout: 5_000 }).catch(() => false)) {
+      await textField.fill('<script>alert("xss")</script>');
+      await page.waitForTimeout(1_000);
+    } else {
+      const addClient = page.getByRole("button", { name: /ajouter/i }).nth(1);
+      if (await addClient.isVisible({ timeout: 3_000 }).catch(() => false)) {
+        await addClient.click();
+        const clientName = page.getByPlaceholder(/confluence|client|nom/i).first();
+        if (await clientName.isVisible({ timeout: 3_000 }).catch(() => false)) {
+          await clientName.fill('<script>alert("xss")</script>');
+          await page.waitForTimeout(1_000);
+        }
       }
     }
 

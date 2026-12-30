@@ -76,7 +76,7 @@ export function InviteSection() {
 
   const [codeInput, setCodeInput] = useState("");
   const [accessAgenda, setAccessAgenda] = useState(true);
-  const [accessDashboard, setAccessDashboard] = useState(false);
+  const [accessDashboard, setAccessDashboard] = useState(true);
   const [sendError, setSendError] = useState<string | null>(null);
   const [sendLoading, setSendLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);

@@ -13,6 +13,7 @@ interface Props {
   kmSettings?: any;
   domicileLatLng?: { lat: number; lng: number } | null;
   agendaEvents?: AgendaEvent[];
+  agendaEnabled?: boolean;
 }
 
 export function VueDashboard({
@@ -26,6 +27,7 @@ export function VueDashboard({
   kmSettings,
   domicileLatLng,
   agendaEvents,
+  agendaEnabled,
 }: Props) {
   return (
     <DashboardPanel
@@ -39,6 +41,7 @@ export function VueDashboard({
       kmSettings={kmSettings}
       domicileLatLng={domicileLatLng}
       agendaEvents={agendaEvents}
+      agendaEnabled={agendaEnabled}
     />
   );
 }

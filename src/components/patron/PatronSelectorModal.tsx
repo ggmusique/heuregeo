@@ -17,7 +17,7 @@ interface PatronSelectorModalProps {
 
 export function PatronSelectorModal({ owners, onSelect }: PatronSelectorModalProps) {
   return (
-    <div className="fixed inset-0 z-[500] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[500] flex items-center justify-center p-4 bg-[var(--color-bg)]/70 backdrop-blur-sm">
       <div className="w-full max-w-md bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] p-6 shadow-modal animate-in slide-in-from-bottom-4 duration-300">
         {/* En-tête */}
         <div className="text-center mb-6">
@@ -25,10 +25,10 @@ export function PatronSelectorModal({ owners, onSelect }: PatronSelectorModalPro
             <span className="text-xl">👥</span>
           </div>
           <h2 className="text-lg font-black tracking-tight text-[var(--color-text)]">
-            Choisir un employeur
+            Choisir un ouvrier
           </h2>
           <p className="text-[var(--color-text-muted)] text-xs mt-1">
-            Vous avez accès à plusieurs employeurs
+            Vous avez accès à plusieurs ouvriers
           </p>
         </div>
 
@@ -76,6 +76,7 @@ export function PatronSelectorModal({ owners, onSelect }: PatronSelectorModalPro
 
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "../../services/supabase";
+import { resolveOwnerNameFromInvitation, resolvePatronNameFromInvitation } from "../../lib/patronInvitationNames";
 
 export interface EnrichedAccess {
   profileId: string;
@@ -123,16 +124,15 @@ export function useEnrichedPatronAccesses(): {
           // - initiated_by='patron' → l'ouvrier est la cible → target_name = nom ouvrier
           // - initiated_by='owner'  → l'ouvrier est l'initiateur → inviter_name = nom ouvrier
           // On ne peut pas requêter profiles directement (RLS bloque la lecture inter-user).
-          const ownerName = inv.initiated_by === "owner"
-            ? (inv.inviter_name || "Ouvrier")
-            : (inv.target_name  || "Ouvrier");
+          const ownerName = resolveOwnerNameFromInvitation(inv);
+          const patronNom = resolvePatronNameFromInvitation(inv);
 
           enriched.push({
             profileId: inv.id,            // ID de l'invitation = identifiant unique d'accès
             ownerUserId: inv.owner_id as string,
             patronId: inv.patron_id as string,
             ownerName,
-            patronNom: inv.inviter_name || "",  // nom du patron tel qu'enregistré
+            patronNom,
             access_agenda: (inv.access_agenda as boolean) ?? false,
             access_dashboard: (inv.access_dashboard as boolean) ?? false,
           });

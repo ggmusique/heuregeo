@@ -127,7 +127,7 @@ export default defineConfig({
       name: "security",
       use: {
         ...devices["Desktop Chrome"],
-        storageState: "e2e/.auth/userB.json",
+        storageState: "e2e/.auth/owner.json",
       },
       dependencies: ["setup"],
       testMatch: "**/tests/security.spec.ts",

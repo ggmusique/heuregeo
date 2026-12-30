@@ -3,8 +3,9 @@
 // Affiche bilan, agenda (si access_agenda), dashboard (si access_dashboard).
 // Les données sont filtrées automatiquement par RLS côté Supabase.
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "../../services/supabase";
+import { getWeekNumber } from "../../utils/dateUtils";
 
 import { useMissions } from "../../hooks/useMissions";
 import { useFrais } from "../../hooks/useFrais";
@@ -85,12 +86,14 @@ function PatronViewInner({
   const [patronNom, setPatronNom] = useState<string>(access.patronNom || "Patron");
 
   useEffect(() => {
-    // Charger le nom du patron depuis la table patrons si pas encore connu
-    if (access.patronNom) { setPatronNom(access.patronNom); return; }
+    if (access.patronNom) setPatronNom(access.patronNom);
     if (!access.patronId) {
-      console.error('[PatronViewInner] patronId null, impossible de charger le nom du patron');
+      if (!access.patronNom) {
+        console.error("[PatronViewInner] patronId null, impossible de charger le nom du patron");
+      }
       return;
     }
+    // La table patrons est la source de vérité. Le nom d'invitation reste le repli.
     supabase
       .from("patrons")
       .select("nom")
@@ -99,8 +102,14 @@ function PatronViewInner({
       .then(({ data }) => { if (data?.nom) setPatronNom(data.nom as string); });
   }, [access.patronId, access.patronNom]);
 
+  const currentWeek = useMemo(() => getWeekNumber(new Date()), []);
+  const missionsThisWeek = useMemo(
+    () => getMissionsByWeek(currentWeek, access.patronId),
+    [getMissionsByWeek, currentWeek, access.patronId],
+  );
+
   // Patron fictif pour que useBilan puisse afficher le nom
-  const patrons = [{ id: access.patronId, nom: patronNom, couleur: "#8b5cf6" }] as import("../../types/entities").Patron[];
+  const patrons = [{ id: access.patronId, nom: patronNom, couleur: "var(--color-primary)" }] as import("../../types/entities").Patron[];
 
   // ── useBilan ─────────────────────────────────────────────────────────────
   const bilan = useBilan({
@@ -156,7 +165,7 @@ function PatronViewInner({
 
   // ── Rendu ─────────────────────────────────────────────────────────────────
   const navItems: { id: PatronTab; label: string; icon: string }[] = [
-    { id: "bilan", label: "Bilan", icon: "�" },
+    { id: "bilan", label: "Bilan", icon: "◆" },
     ...(access.access_dashboard ? [{ id: "dashboard" as PatronTab, label: "Dashboard", icon: "📊" }] : []),
     ...(access.access_agenda ? [{ id: "agenda" as PatronTab, label: "Agenda", icon: "📅" }] : []),    { id: "equipe", label: "Équipe", icon: "🔗" },  ];
 
@@ -194,7 +203,7 @@ function PatronViewInner({
                   <button
                     onClick={() => supabase.auth.signOut()}
                     title="Se déconnecter"
-                    className="p-2 rounded-xl border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-red-400 transition-colors text-xs"
+                    className="p-2 rounded-xl border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-error)] transition-colors text-xs"
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
@@ -217,11 +226,11 @@ function PatronViewInner({
                 <BilanTab
                   bilan={bilan}
                   bilanPatronId={access.patronId}
-                  currentWeek={0}
-                  missionsThisWeek={[]}
+                  currentWeek={currentWeek}
+                  missionsThisWeek={missionsThisWeek}
                   patrons={patrons}
                   getPatronNom={(id) => (id === access.patronId ? patronNom : "Patron")}
-                  getPatronColor={() => "#8b5cf6"}
+                  getPatronColor={() => "var(--color-primary)"}
                   profile={null}
                   isViewer={true}
                   canBilanMois={true}
@@ -264,6 +273,8 @@ function PatronViewInner({
                 profile={null}
                 kmSettings={null}
                 domicileLatLng={null}
+                agendaEvents={agendaHook.events}
+                agendaEnabled={access.access_agenda}
               />
             )}
 
@@ -284,7 +295,7 @@ function PatronViewInner({
           </main>
 
           {/* Barre de navigation */}
-          <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-[var(--color-border)] bg-[var(--color-surface)] backdrop-blur-modal" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+          <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-[var(--color-border)] bg-[var(--color-surface)] backdrop-blur-modal pb-[env(safe-area-inset-bottom)]">
             <div className="flex">
               {navItems.map((item) => (
                 <button
@@ -400,7 +411,7 @@ function PatronOnboarding() {
             </div>
             <button
               onClick={() => supabase.auth.signOut()}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-red-400 hover:border-red-500/40 transition-colors text-xs"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-error)] hover:border-[var(--color-error)]/40 transition-colors text-xs"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
