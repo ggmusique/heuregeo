@@ -3,6 +3,7 @@ import { supabase } from "../../services/supabase";
 import type { NavItem } from "../../hooks/useNavigation";
 import type { TabId } from "../../types/ui";
 import { CORE_TAB_KEYS } from "./navConfig";
+import { InstallAppEntry } from "../pwa/InstallAppEntry";
 
 interface Props {
   open: boolean;
@@ -89,6 +90,8 @@ export function NavDrawer({ open, onClose, activeTab, setActiveTab, proNavItems,
             </button>
           );
         })}
+
+        <InstallAppEntry variant="drawer" />
 
         {isViewer && (
           <button

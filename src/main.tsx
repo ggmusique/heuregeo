@@ -9,9 +9,14 @@ import { ErrorBoundary } from "./components/common/ErrorBoundary";
 import { importWithRetry } from "./lib/lazyWithRetry";
 import { initMonitoring, monitoring } from "./lib/monitoring";
 import { shouldRenderMobileLab } from "./dev/mobile-lab/mobileLabRouting";
+import { PwaInstallProvider } from "./contexts/PwaInstallContext";
+import { InstallPrompt } from "./components/pwa/InstallPrompt";
+import { captureInstallPromptEarly } from "./lib/pwaInstall";
 
 // ✅ Tailwind + styles globaux
 import "./styles.css";
+
+captureInstallPromptEarly(window);
 
 // ── Initialisation du monitoring (Sentry) ────────────────────────────────────
 initMonitoring();
@@ -45,17 +50,20 @@ const MobileLab = isMobileLab ? lazy(() => importWithRetry(() => import("./dev/m
 createRoot(rootElement).render(
   <StrictMode>
     <ErrorBoundary context="root">
-      {MobileLab ? (
-        <Suspense fallback={null}>
-          <MobileLab />
-        </Suspense>
-      ) : isAcceptInvite ? (
-        <AcceptInvitePage token={inviteToken as string} />
-      ) : (
-        <AuthGate>
-          <App />
-        </AuthGate>
-      )}
+      <PwaInstallProvider>
+        {MobileLab ? (
+          <Suspense fallback={null}>
+            <MobileLab />
+          </Suspense>
+        ) : isAcceptInvite ? (
+          <AcceptInvitePage token={inviteToken as string} />
+        ) : (
+          <AuthGate>
+            <App />
+          </AuthGate>
+        )}
+        {!isMobileLab && <InstallPrompt />}
+      </PwaInstallProvider>
     </ErrorBoundary>
   </StrictMode>
 );
