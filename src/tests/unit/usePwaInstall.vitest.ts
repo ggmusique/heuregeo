@@ -4,6 +4,7 @@ import { createElement, type ReactNode } from "react";
 import { PwaInstallProvider, usePwaInstall } from "../../contexts/PwaInstallContext";
 import {
   INSTALL_DISMISS_KEY,
+  INSTALL_INSTALLED_KEY,
   resetInstallPromptCaptureForTests,
 } from "../../lib/pwaInstall";
 
@@ -40,11 +41,20 @@ function mockMatchMedia(standalone: boolean) {
   });
 }
 
+function mockRelatedApps(apps: Array<{ platform?: string; url?: string }> | undefined) {
+  Object.defineProperty(navigator, "getInstalledRelatedApps", {
+    configurable: true,
+    writable: true,
+    value: apps ? vi.fn().mockResolvedValue(apps) : undefined,
+  });
+}
+
 describe("usePwaInstall", () => {
   beforeEach(() => {
     resetInstallPromptCaptureForTests();
     localStorage.clear();
     mockMatchMedia(false);
+    mockRelatedApps(undefined);
     Object.defineProperty(navigator, "standalone", {
       value: false,
       configurable: true,
@@ -54,6 +64,7 @@ describe("usePwaInstall", () => {
   afterEach(() => {
     resetInstallPromptCaptureForTests();
     localStorage.clear();
+    mockRelatedApps(undefined);
     defineUA("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
   });
 
@@ -110,5 +121,63 @@ describe("usePwaInstall", () => {
 
     expect(result.current.surface).toBe("chromium-prompt");
     expect(result.current.promptEvent).toBeTruthy();
+  });
+
+  it("masque le repli Android dans un onglet Chrome si l'installation est memorisee", () => {
+    defineUA(ANDROID_CHROME);
+    localStorage.setItem(INSTALL_INSTALLED_KEY, "1");
+    const { result } = renderHook(() => usePwaInstall(), { wrapper });
+    expect(result.current.surface).toBe("hidden");
+    expect(result.current.canOffer).toBe(false);
+  });
+
+  it("masque le repli Android si getInstalledRelatedApps detecte la PWA", async () => {
+    defineUA(ANDROID_CHROME);
+    mockRelatedApps([{ platform: "webapp", url: "/manifest.webmanifest" }]);
+    const { result } = renderHook(() => usePwaInstall(), { wrapper });
+
+    await vi.waitFor(() => {
+      expect(localStorage.getItem(INSTALL_INSTALLED_KEY)).toBe("1");
+      expect(result.current.surface).toBe("hidden");
+      expect(result.current.canOffer).toBe(false);
+    });
+  });
+
+  it("garde le repli Android si la PWA n'est pas installee", async () => {
+    defineUA(ANDROID_CHROME);
+    mockRelatedApps([]);
+    const { result } = renderHook(() => usePwaInstall(), { wrapper });
+
+    await vi.waitFor(() => {
+      expect(result.current.surface).toBe("chromium-manual");
+      expect(result.current.canOffer).toBe(true);
+    });
+  });
+
+  it("conserve l'installation memorisee meme si getInstalledRelatedApps est vide", async () => {
+    defineUA(ANDROID_CHROME);
+    localStorage.setItem(INSTALL_INSTALLED_KEY, "1");
+    mockRelatedApps([]);
+    const { result } = renderHook(() => usePwaInstall(), { wrapper });
+
+    await vi.waitFor(() => {
+      expect(result.current.surface).toBe("hidden");
+      expect(result.current.canOffer).toBe(false);
+    });
+    expect(localStorage.getItem(INSTALL_INSTALLED_KEY)).toBe("1");
+  });
+
+  it("memorise appinstalled et masque ensuite la banniere Android", () => {
+    defineUA(ANDROID_CHROME);
+    const { result } = renderHook(() => usePwaInstall(), { wrapper });
+    expect(result.current.surface).toBe("chromium-manual");
+
+    act(() => {
+      window.dispatchEvent(new Event("appinstalled"));
+    });
+
+    expect(localStorage.getItem(INSTALL_INSTALLED_KEY)).toBe("1");
+    expect(result.current.surface).toBe("hidden");
+    expect(result.current.canOffer).toBe(false);
   });
 });

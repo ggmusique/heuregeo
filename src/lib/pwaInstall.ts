@@ -1,5 +1,7 @@
 export const INSTALL_DISMISS_KEY = "tracko-pwa-install-dismissed";
+export const INSTALL_INSTALLED_KEY = "tracko-pwa-installed";
 export const INSTALL_PROMPT_EVENT = "tracko-beforeinstallprompt";
+export const APP_INSTALLED_EVENT = "tracko-appinstalled";
 
 export type InstallSurface =
   | "hidden"
@@ -27,6 +29,7 @@ export interface BeforeInstallPromptEventLike extends Event {
 
 export interface ResolveInstallInput {
   standalone: boolean;
+  installed: boolean;
   dismissed: boolean;
   forceOpen: boolean;
   ios: boolean;
@@ -34,6 +37,16 @@ export interface ResolveInstallInput {
   android: boolean;
   chromium: boolean;
   canNativeInstall: boolean;
+}
+
+export interface RelatedAppLike {
+  platform?: string;
+  url?: string;
+  id?: string;
+}
+
+export interface RelatedAppsNavigatorLike {
+  getInstalledRelatedApps?: () => Promise<RelatedAppLike[]>;
 }
 
 const IOS_OTHER_BROWSERS = /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|YaBrowser/i;
@@ -115,8 +128,58 @@ export function writeInstallDismissed(
   }
 }
 
+export function readInstallInstalled(
+  storage: Pick<Storage, "getItem"> | null | undefined,
+): boolean {
+  try {
+    return storage?.getItem(INSTALL_INSTALLED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function writeInstallInstalled(
+  storage: Pick<Storage, "setItem"> | null | undefined,
+): void {
+  try {
+    storage?.setItem(INSTALL_INSTALLED_KEY, "1");
+  } catch {
+    // Mode privé ou stockage indisponible : on ignore.
+  }
+}
+
+export function clearInstallInstalled(
+  storage: Pick<Storage, "removeItem"> | null | undefined,
+): void {
+  try {
+    storage?.removeItem(INSTALL_INSTALLED_KEY);
+  } catch {
+    // Mode privé ou stockage indisponible : on ignore.
+  }
+}
+
+export function supportsInstalledRelatedApps(
+  nav: RelatedAppsNavigatorLike | Navigator | null | undefined,
+): boolean {
+  return typeof (nav as RelatedAppsNavigatorLike | null | undefined)?.getInstalledRelatedApps === "function";
+}
+
+export async function detectInstalledRelatedPwa(
+  nav: RelatedAppsNavigatorLike | Navigator | null | undefined,
+): Promise<boolean | null> {
+  const relatedNav = nav as RelatedAppsNavigatorLike | null | undefined;
+  if (!supportsInstalledRelatedApps(relatedNav) || !relatedNav?.getInstalledRelatedApps) return null;
+  try {
+    const apps = await relatedNav.getInstalledRelatedApps();
+    if (!Array.isArray(apps)) return false;
+    return apps.some((app) => !app?.platform || app.platform === "webapp");
+  } catch {
+    return null;
+  }
+}
+
 export function resolveInstallSurface(input: ResolveInstallInput): InstallSurface {
-  if (input.standalone) return "hidden";
+  if (input.standalone || input.installed) return "hidden";
   if (input.dismissed && !input.forceOpen) return "hidden";
 
   if (input.ios) {
@@ -160,12 +223,14 @@ export function captureInstallPromptEarly(win: Window = window): void {
   onBeforeInstallPrompt = (event: Event) => {
     event.preventDefault();
     deferredPrompt = event as BeforeInstallPromptEventLike;
+    clearInstallInstalled(win.localStorage);
     win.dispatchEvent(new Event(INSTALL_PROMPT_EVENT));
   };
 
   onAppInstalled = () => {
     deferredPrompt = null;
-    win.dispatchEvent(new Event("tracko-appinstalled"));
+    writeInstallInstalled(win.localStorage);
+    win.dispatchEvent(new Event(APP_INSTALLED_EVENT));
   };
 
   win.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);

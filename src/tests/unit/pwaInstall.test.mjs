@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   canOfferInstall,
+  clearInstallInstalled,
+  detectInstalledRelatedPwa,
   isAndroidDevice,
   isChromiumFamily,
   isInAppBrowser,
@@ -11,9 +13,12 @@ import {
   isIpadDevice,
   isStandaloneMode,
   readInstallDismissed,
+  readInstallInstalled,
   resolveInstallSurface,
   writeInstallDismissed,
+  writeInstallInstalled,
   INSTALL_DISMISS_KEY,
+  INSTALL_INSTALLED_KEY,
 } from "../../lib/pwaInstall.ts";
 
 const IPHONE_SAFARI =
@@ -99,6 +104,7 @@ test("resolveInstallSurface masque l'UI si l'appli est deja installee", () => {
   assert.equal(
     resolveInstallSurface({
       standalone: true,
+      installed: false,
       dismissed: false,
       forceOpen: true,
       ios: true,
@@ -111,9 +117,27 @@ test("resolveInstallSurface masque l'UI si l'appli est deja installee", () => {
   );
 });
 
+test("resolveInstallSurface masque le repli Android si l'appli est deja installee", () => {
+  assert.equal(
+    resolveInstallSurface({
+      standalone: false,
+      installed: true,
+      dismissed: false,
+      forceOpen: true,
+      ios: false,
+      iosSafari: false,
+      android: true,
+      chromium: true,
+      canNativeInstall: false,
+    }),
+    "hidden",
+  );
+});
+
 test("resolveInstallSurface masque l'UI apres un refus, sauf reouverture", () => {
   const base = {
     standalone: false,
+    installed: false,
     dismissed: true,
     ios: false,
     iosSafari: false,
@@ -129,6 +153,7 @@ test("resolveInstallSurface choisit le bon guide selon la plateforme", () => {
   assert.equal(
     resolveInstallSurface({
       standalone: false,
+      installed: false,
       dismissed: false,
       forceOpen: false,
       ios: true,
@@ -142,6 +167,7 @@ test("resolveInstallSurface choisit le bon guide selon la plateforme", () => {
   assert.equal(
     resolveInstallSurface({
       standalone: false,
+      installed: false,
       dismissed: false,
       forceOpen: false,
       ios: true,
@@ -155,6 +181,7 @@ test("resolveInstallSurface choisit le bon guide selon la plateforme", () => {
   assert.equal(
     resolveInstallSurface({
       standalone: false,
+      installed: false,
       dismissed: false,
       forceOpen: false,
       ios: false,
@@ -168,6 +195,7 @@ test("resolveInstallSurface choisit le bon guide selon la plateforme", () => {
   assert.equal(
     resolveInstallSurface({
       standalone: false,
+      installed: false,
       dismissed: false,
       forceOpen: false,
       ios: false,
@@ -184,6 +212,7 @@ test("canOfferInstall reste vrai apres un refus pour retrouver le guide", () => 
   assert.equal(
     canOfferInstall({
       standalone: false,
+      installed: false,
       ios: true,
       iosSafari: true,
       android: false,
@@ -195,10 +224,23 @@ test("canOfferInstall reste vrai apres un refus pour retrouver le guide", () => 
   assert.equal(
     canOfferInstall({
       standalone: true,
+      installed: false,
       ios: true,
       iosSafari: true,
       android: false,
       chromium: false,
+      canNativeInstall: false,
+    }),
+    false,
+  );
+  assert.equal(
+    canOfferInstall({
+      standalone: false,
+      installed: true,
+      ios: false,
+      iosSafari: false,
+      android: true,
+      chromium: true,
       canNativeInstall: false,
     }),
     false,
@@ -217,4 +259,47 @@ test("le refus d'installation est memorise dans le stockage", () => {
   writeInstallDismissed(storage);
   assert.equal(store.get(INSTALL_DISMISS_KEY), "1");
   assert.equal(readInstallDismissed(storage), true);
+});
+
+test("l'etat installe est memorise puis peut etre efface", () => {
+  const store = new Map();
+  const storage = {
+    getItem: (key) => store.get(key) ?? null,
+    setItem: (key, value) => {
+      store.set(key, value);
+    },
+    removeItem: (key) => {
+      store.delete(key);
+    },
+  };
+  assert.equal(readInstallInstalled(storage), false);
+  writeInstallInstalled(storage);
+  assert.equal(store.get(INSTALL_INSTALLED_KEY), "1");
+  assert.equal(readInstallInstalled(storage), true);
+  clearInstallInstalled(storage);
+  assert.equal(readInstallInstalled(storage), false);
+});
+
+test("detectInstalledRelatedPwa reconnait une PWA webapp installee", async () => {
+  assert.equal(await detectInstalledRelatedPwa({}), null);
+  assert.equal(
+    await detectInstalledRelatedPwa({
+      getInstalledRelatedApps: async () => [{ platform: "webapp", url: "/manifest.webmanifest" }],
+    }),
+    true,
+  );
+  assert.equal(
+    await detectInstalledRelatedPwa({
+      getInstalledRelatedApps: async () => [],
+    }),
+    false,
+  );
+  assert.equal(
+    await detectInstalledRelatedPwa({
+      getInstalledRelatedApps: async () => {
+        throw new Error("unsupported");
+      },
+    }),
+    null,
+  );
 });

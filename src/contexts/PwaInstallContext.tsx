@@ -1,8 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
+  APP_INSTALLED_EVENT,
   canOfferInstall,
   captureInstallPromptEarly,
   clearDeferredInstallPrompt,
+  clearInstallInstalled,
+  detectInstalledRelatedPwa,
   getDeferredInstallPrompt,
   INSTALL_PROMPT_EVENT,
   isAndroidDevice,
@@ -12,8 +15,11 @@ import {
   isIpadDevice,
   isStandaloneMode,
   readInstallDismissed,
+  readInstallInstalled,
   resolveInstallSurface,
+  supportsInstalledRelatedApps,
   writeInstallDismissed,
+  writeInstallInstalled,
   type BeforeInstallPromptEventLike,
   type InstallSurface,
 } from "../lib/pwaInstall";
@@ -44,6 +50,14 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
   const [standalone, setStandalone] = useState(() =>
     typeof window === "undefined" ? false : isStandaloneMode(window),
   );
+  const [installed, setInstalled] = useState(() =>
+    typeof window === "undefined" ? false : readInstallInstalled(window.localStorage),
+  );
+  const [relatedAppsChecked, setRelatedAppsChecked] = useState(() => {
+    if (typeof navigator === "undefined") return true;
+    if (typeof window !== "undefined" && readInstallInstalled(window.localStorage)) return true;
+    return !supportsInstalledRelatedApps(navigator);
+  });
   const [dismissed, setDismissed] = useState(() =>
     typeof window === "undefined" ? false : readInstallDismissed(window.localStorage),
   );
@@ -64,17 +78,25 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     captureInstallPromptEarly(window);
 
-    const syncPrompt = () => setPromptEvent(getDeferredInstallPrompt());
+    const syncPrompt = () => {
+      const nextPrompt = getDeferredInstallPrompt();
+      setPromptEvent(nextPrompt);
+      if (nextPrompt) {
+        clearInstallInstalled(window.localStorage);
+        setInstalled(false);
+      }
+    };
     const onInstalled = () => {
+      writeInstallInstalled(window.localStorage);
       clearDeferredInstallPrompt();
       setPromptEvent(null);
-      setStandalone(true);
+      setInstalled(true);
       setForceOpen(false);
     };
     const onDisplayMode = () => setStandalone(isStandaloneMode(window));
 
     window.addEventListener(INSTALL_PROMPT_EVENT, syncPrompt);
-    window.addEventListener("tracko-appinstalled", onInstalled);
+    window.addEventListener(APP_INSTALLED_EVENT, onInstalled);
     window.addEventListener("appinstalled", onInstalled);
 
     const media = window.matchMedia?.("(display-mode: standalone)");
@@ -83,33 +105,51 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
     syncPrompt();
     onDisplayMode();
 
+    let cancelled = false;
+    void detectInstalledRelatedPwa(navigator).then((detected) => {
+      if (cancelled) return;
+      if (detected === true) {
+        writeInstallInstalled(window.localStorage);
+        setInstalled(true);
+        setForceOpen(false);
+      }
+      setRelatedAppsChecked(true);
+    });
+
     return () => {
+      cancelled = true;
       window.removeEventListener(INSTALL_PROMPT_EVENT, syncPrompt);
-      window.removeEventListener("tracko-appinstalled", onInstalled);
+      window.removeEventListener(APP_INSTALLED_EVENT, onInstalled);
       window.removeEventListener("appinstalled", onInstalled);
       media?.removeEventListener?.("change", onDisplayMode);
     };
   }, []);
 
-  const surface = resolveInstallSurface({
-    standalone,
-    dismissed,
-    forceOpen,
-    ios,
-    iosSafari,
-    android,
-    chromium,
-    canNativeInstall: Boolean(promptEvent),
-  });
+  const surface = !relatedAppsChecked
+    ? "hidden"
+    : resolveInstallSurface({
+        standalone,
+        installed,
+        dismissed,
+        forceOpen,
+        ios,
+        iosSafari,
+        android,
+        chromium,
+        canNativeInstall: Boolean(promptEvent),
+      });
 
-  const canOffer = canOfferInstall({
-    standalone,
-    ios,
-    iosSafari,
-    android,
-    chromium,
-    canNativeInstall: Boolean(promptEvent),
-  });
+  const canOffer =
+    relatedAppsChecked &&
+    canOfferInstall({
+      standalone,
+      installed,
+      ios,
+      iosSafari,
+      android,
+      chromium,
+      canNativeInstall: Boolean(promptEvent),
+    });
 
   const openGuide = useCallback(() => {
     setForceOpen(true);
@@ -131,7 +171,8 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
       clearDeferredInstallPrompt();
       setPromptEvent(null);
       if (choice.outcome === "accepted") {
-        setStandalone(true);
+        writeInstallInstalled(window.localStorage);
+        setInstalled(true);
         setForceOpen(false);
       }
     } finally {
