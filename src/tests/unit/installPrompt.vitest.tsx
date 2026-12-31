@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { PwaInstallProvider } from "../../contexts/PwaInstallContext";
 import { InstallPrompt } from "../../components/pwa/InstallPrompt";
-import { resetInstallPromptCaptureForTests } from "../../lib/pwaInstall";
+import {
+  INSTALL_INSTALLED_KEY,
+  resetInstallPromptCaptureForTests,
+} from "../../lib/pwaInstall";
 
 const IPHONE_SAFARI =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
@@ -35,6 +38,14 @@ function mockMatchMedia(standalone: boolean) {
   });
 }
 
+function mockRelatedApps(apps: Array<{ platform?: string; url?: string }> | undefined) {
+  Object.defineProperty(navigator, "getInstalledRelatedApps", {
+    configurable: true,
+    writable: true,
+    value: apps ? vi.fn().mockResolvedValue(apps) : undefined,
+  });
+}
+
 function renderPrompt() {
   return render(
     <PwaInstallProvider>
@@ -48,6 +59,7 @@ describe("InstallPrompt", () => {
     resetInstallPromptCaptureForTests();
     localStorage.clear();
     mockMatchMedia(false);
+    mockRelatedApps(undefined);
     Object.defineProperty(navigator, "standalone", {
       value: false,
       configurable: true,
@@ -57,6 +69,7 @@ describe("InstallPrompt", () => {
   afterEach(() => {
     resetInstallPromptCaptureForTests();
     localStorage.clear();
+    mockRelatedApps(undefined);
     defineUA("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
   });
 
@@ -99,5 +112,23 @@ describe("InstallPrompt", () => {
     renderPrompt();
     expect(screen.queryByTestId("pwa-ios-guide")).not.toBeInTheDocument();
     expect(screen.queryByTestId("pwa-install-banner")).not.toBeInTheDocument();
+  });
+
+  it("n'affiche plus la banniere Android dans Chrome si Tracko est deja installe", () => {
+    defineUA(ANDROID_CHROME);
+    localStorage.setItem(INSTALL_INSTALLED_KEY, "1");
+    renderPrompt();
+    expect(screen.queryByTestId("pwa-install-banner")).not.toBeInTheDocument();
+  });
+
+  it("n'affiche plus la banniere Android si getInstalledRelatedApps trouve la PWA", async () => {
+    defineUA(ANDROID_CHROME);
+    mockRelatedApps([{ platform: "webapp", url: "/manifest.webmanifest" }]);
+    renderPrompt();
+
+    await waitFor(() => {
+      expect(localStorage.getItem(INSTALL_INSTALLED_KEY)).toBe("1");
+      expect(screen.queryByTestId("pwa-install-banner")).not.toBeInTheDocument();
+    });
   });
 });

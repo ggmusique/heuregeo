@@ -54,6 +54,14 @@ export default defineConfig({
         orientation: "any",
         scope: "/",
         start_url: "/",
+        id: "/",
+        related_applications: [
+          {
+            platform: "webapp",
+            url: "/manifest.webmanifest",
+            id: "/",
+          },
+        ],
         icons: [
           {
             src: "icons/pwa-64x64.png",
