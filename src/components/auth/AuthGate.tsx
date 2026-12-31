@@ -2,6 +2,7 @@ import React, { useEffect, useState, Children } from "react";
 import { supabase } from "../../services/supabase";
 import { Button } from "../ui/Button";
 import { GlassCard } from "../ui/GlassCard";
+import { InstallAppEntry } from "../pwa/InstallAppEntry";
 import { MIN_PASSWORD_LENGTH, validateSignupForm } from "../../lib/signupValidation";
 import { formatProfileAddress, syncKmDomicileFromProfile } from "../../lib/profileAddress";
 import {
@@ -568,6 +569,7 @@ export default function AuthGate({ children }: Props) {
           {msg && (
             <p className="mt-4 text-sm text-[var(--color-text-muted)]">{msg}</p>
           )}
+          <InstallAppEntry variant="login" />
         </GlassCard>
       </div>
     );

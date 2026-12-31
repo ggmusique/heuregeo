@@ -6,6 +6,7 @@ import { DonneesTab } from "./DonneesTab";
 import { InviteSection } from "../components/invitations/InviteSection";
 import { ThemeSelector } from "../components/ui/ThemeSelector";
 import { Button } from "../components/ui/Button";
+import { InstallAppEntry } from "../components/pwa/InstallAppEntry";
 import { EUROPE_COUNTRIES, KM_RATES, detectCountryFromLatLng } from "../utils/kmRatesByCountry";
 import { geocodeAddress } from "../utils/geocode";
 import { haversineKm } from "../utils/calculators";
@@ -626,6 +627,8 @@ export function ParametresTab({
 
                 {activePanel === "apparence" && (
                   <div className="space-y-6">
+                    <InstallAppEntry variant="settings" />
+
                     {/* Sélecteur de thème */}
                     <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-offset)] p-5">
                       <p className="text-[10px] font-black uppercase tracking-widest mb-4 text-[var(--color-accent-violet)]">
