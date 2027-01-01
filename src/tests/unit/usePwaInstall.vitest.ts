@@ -12,6 +12,8 @@ const IPHONE_SAFARI =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 const ANDROID_CHROME =
   "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.144 Mobile Safari/537.36";
+const DESKTOP_CHROME =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.144 Safari/537.36";
 
 function wrapper({ children }: { children: ReactNode }) {
   return createElement(PwaInstallProvider, null, children);
@@ -154,17 +156,31 @@ describe("usePwaInstall", () => {
     });
   });
 
-  it("conserve l'installation memorisee meme si getInstalledRelatedApps est vide", async () => {
+  it("efface l'installation memorisee sur Android si l'appli a ete desinstallee", async () => {
     defineUA(ANDROID_CHROME);
     localStorage.setItem(INSTALL_INSTALLED_KEY, "1");
     mockRelatedApps([]);
     const { result } = renderHook(() => usePwaInstall(), { wrapper });
 
     await vi.waitFor(() => {
-      expect(result.current.surface).toBe("hidden");
-      expect(result.current.canOffer).toBe(false);
+      expect(localStorage.getItem(INSTALL_INSTALLED_KEY)).toBeNull();
+      expect(result.current.surface).toBe("chromium-manual");
+      expect(result.current.canOffer).toBe(true);
     });
+  });
+
+  it("conserve l'installation memorisee sur ordinateur si getInstalledRelatedApps est vide", async () => {
+    defineUA(DESKTOP_CHROME);
+    localStorage.setItem(INSTALL_INSTALLED_KEY, "1");
+    mockRelatedApps([]);
+    const { result } = renderHook(() => usePwaInstall(), { wrapper });
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
     expect(localStorage.getItem(INSTALL_INSTALLED_KEY)).toBe("1");
+    expect(result.current.canOffer).toBe(false);
   });
 
   it("memorise appinstalled et masque ensuite la banniere Android", () => {
