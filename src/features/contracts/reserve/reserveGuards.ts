@@ -1,3 +1,5 @@
+import { parseWeekValue } from "../../../lib/weekPeriod";
+
 /**
  * reserveGuards.ts
  *
@@ -48,15 +50,11 @@ export function canWithdrawFromReserve(
  * garde, tout le surplus de la période est alors crédité en banque sous une
  * fausse "semaine 2026".
  *
- * Une valeur de semaine valide est un entier 1..53 (ex: "22"). "2026" et
+ * Une valeur de semaine valide est "22" (2026) ou "2027-W03". "2026" et
  * "2026-04" sont rejetés.
  */
 export function isValidWeekValue(
 	value: string | number | null | undefined,
 ): boolean {
-	if (value === null || value === undefined) return false;
-	const trimmed = String(value).trim();
-	if (!/^\d{1,2}$/.test(trimmed)) return false;
-	const week = Number(trimmed);
-	return Number.isInteger(week) && week >= 1 && week <= 53;
+	return parseWeekValue(value) !== null;
 }

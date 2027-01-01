@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { fetchAllUnpaidWeeklyBilans, deleteBilanById } from "../../services/api/diagnosticsApi";
 import type { UnpaidBilanRow } from "../../services/api/diagnosticsApi";
+import { formatWeekName, indexToWeek } from "../../lib/weekPeriod";
 import type { Patron } from "../../types/entities";
 
 /**
@@ -128,7 +129,7 @@ export function PhantomCleanupCard({ patrons }: { patrons: Patron[] }) {
                       className="accent-red-500 shrink-0"
                     />
                     <span className="text-[11px] font-mono text-[var(--color-text)] flex-1">
-                      S{r.periode_index} · {patronNom(r.patron_id)}
+                      S{formatWeekName(indexToWeek(r.periode_index))} · {patronNom(r.patron_id)}
                     </span>
                     <span className="text-[11px] font-black text-yellow-300 shrink-0">
                       {ca.toFixed(2)} €

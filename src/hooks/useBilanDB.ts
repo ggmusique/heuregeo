@@ -14,6 +14,7 @@ import {
 import { buildAllocByWeek } from "../lib/bilanHistory";
 import { computeStatutPaye, computeStatutSolde } from "../lib/bilanEngine";
 import { computePeriodeIndex } from "../lib/bilanPeriods";
+import { formatWeekName, weekExists, weekToIndex, weekToValue } from "../lib/weekPeriod";
 import { computeRepairDecision } from "../lib/bilanRepair";
 import { PERIOD_TYPES } from "../constants/bilanPeriods";
 import type { Mission, FraisDivers, Patron } from "../types/entities";
@@ -43,22 +44,22 @@ interface UseBilanDBParams {
   getMissionsByPeriod: (
     periodType: string,
     periodValue: string | number,
-    patronId?: string | null,
-    year?: number
+    patronId?: string | null
   ) => Mission[];
-  getFraisByWeek: (weekNumber: number, patronId?: string | null) => FraisDivers[];
+  getFraisByWeek: (weekNumber: number, patronId: string | null, year: number) => FraisDivers[];
   getTotalFrais: (fraisList?: FraisDivers[]) => number;
 }
 
 export interface UseBilanDBReturn {
   getStatutPaiement: (patronId?: string | null) => Promise<boolean>;
-  getImpayePrecedent: (currentWeek: number, patronId?: string | null) => Promise<number>;
-  getAcomptesUtilisesAvantPeriode: (weekNum: number, patronId?: string | null) => Promise<number>;
+  getImpayePrecedent: (periodeIndex: number, patronId?: string | null) => Promise<number>;
+  getAcomptesUtilisesAvantPeriode: (periodeIndex: number, patronId?: string | null) => Promise<number>;
   marquerCommePaye: (patronId?: string | null) => Promise<boolean>;
   rebuildBilans: (
     patronId: string | null,
     startWeek: number,
-    endWeek: number
+    endWeek: number,
+    year: number
   ) => Promise<RebuildResult>;
   repairBilansDB: (patronId: string | null) => Promise<RepairResult>;
 }
@@ -107,10 +108,9 @@ export function useBilanDB({
   );
 
   const getImpayePrecedent = useCallback(
-    async (currentWeek: number, patronId: string | null = null): Promise<number> => {
+    async (periodeIndex: number, patronId: string | null = null): Promise<number> => {
+      if (!periodeIndex) return 0;
       const pId = effectivePatronId(patronId);
-      const currentIndex = currentWeek || 0;
-      if (currentIndex < 2) return 0;
 
       try {
         const user = await getCurrentUserOrNull();
@@ -118,13 +118,13 @@ export function useBilanDB({
 
         const bilans = await fetchUnpaidWeeklyBilansBefore({
           patronId: pId,
-          beforePeriodeIndex: currentIndex,
+          beforePeriodeIndex: periodeIndex,
         });
         if (!bilans || bilans.length === 0) return 0;
 
         const allocs = await fetchAcompteAllocationsBefore({
           patronId: pId,
-          beforePeriodeIndex: currentIndex,
+          beforePeriodeIndex: periodeIndex,
         });
 
         const allocByWeek = buildAllocByWeek(allocs);
@@ -149,13 +149,13 @@ export function useBilanDB({
   );
 
   const getAcomptesUtilisesAvantPeriode = useCallback(
-    async (weekNum: number, patronId: string | null = null): Promise<number> => {
-      if (!weekNum) return 0;
+    async (periodeIndex: number, patronId: string | null = null): Promise<number> => {
+      if (!periodeIndex) return 0;
       const pId = effectivePatronId(patronId);
       try {
         const data = await fetchAcompteAmountsBefore({
           patronId: pId,
-          beforePeriodeIndex: weekNum,
+          beforePeriodeIndex: periodeIndex,
         });
         return (data || []).reduce(
           (sum: number, row: Record<string, unknown>) =>
@@ -222,7 +222,8 @@ export function useBilanDB({
     async (
       patronId: string | null,
       startWeek: number,
-      endWeek: number
+      endWeek: number,
+      year: number
     ): Promise<RebuildResult> => {
       const pId = effectivePatronId(patronId);
       try {
@@ -232,19 +233,23 @@ export function useBilanDB({
         let rebuilt = 0;
 
         for (let weekNum = startWeek; weekNum <= endWeek; weekNum++) {
+          const week = { week: weekNum, year };
+          if (!weekExists(week)) continue;
+          const periodeValue = weekToValue(week);
+          const periodeIndex = weekToIndex(week);
           const filtered = getMissionsByPeriod(
             PERIOD_TYPES.SEMAINE,
-            String(weekNum),
+            periodeValue,
             patronId
           );
           const totalMissions = filtered.reduce((sum, m) => sum + (m.montant || 0), 0);
-          const fraisFiltres = getFraisByWeek(weekNum, patronId);
+          const fraisFiltres = getFraisByWeek(weekNum, patronId, year);
           const totalFrais = getTotalFrais(fraisFiltres);
           const caBrutPeriode = totalMissions + totalFrais;
 
           const existingBilan = await fetchBilanByPeriodAndPatron({
             periodeType: PERIOD_TYPES.SEMAINE,
-            periodeValue: String(weekNum),
+            periodeValue,
             patronId: pId,
             columns: "id",
           });
@@ -253,8 +258,8 @@ export function useBilanDB({
             await insertBilanRow({
               user_id: user.id,
               periode_type: PERIOD_TYPES.SEMAINE,
-              periode_value: String(weekNum),
-              periode_index: weekNum,
+              periode_value: periodeValue,
+              periode_index: periodeIndex,
               patron_id: pId,
               ca_brut_periode: caBrutPeriode,
               paye: false,
@@ -265,7 +270,7 @@ export function useBilanDB({
           } else {
             await updateBilanRowById(existingBilan.id, {
               ca_brut_periode: caBrutPeriode,
-              periode_index: weekNum,
+              periode_index: periodeIndex,
             });
           }
 
@@ -274,7 +279,7 @@ export function useBilanDB({
 
         return {
           success: true,
-          message: `${rebuilt} semaine(s) reconstruite(s) (S${startWeek}→S${endWeek})`,
+          message: `${rebuilt} semaine(s) reconstruite(s) (S${startWeek}→S${formatWeekName({ week: endWeek, year })})`,
         };
       } catch (err) {
         console.error("❌ Erreur rebuildBilans:", err);

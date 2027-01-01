@@ -121,7 +121,7 @@ describe("useMissions – getMissionsByPeriod", () => {
 
   it("filtre par semaine '2' (2026) → uniquement m1", async () => {
     const { result } = await renderWithMissions();
-    const res = result.current.getMissionsByPeriod("semaine", "2", null, 2026);
+    const res = result.current.getMissionsByPeriod("semaine", "2");
     expect(res).toHaveLength(1);
     expect(res[0].id).toBe("m1");
   });
@@ -605,7 +605,7 @@ describe("useMissions – getMissionsByWeek (compléments)", () => {
 
   it("retourne [] si weekNumber vaut 0 (sentinel)", async () => {
     const { result } = await renderWithMissions();
-    expect(result.current.getMissionsByWeek(0)).toEqual([]);
+    expect(result.current.getMissionsByWeek(0, null, 2026)).toEqual([]);
   });
 
   it("n'inclut PAS une mission de la même semaine ISO mais d'une autre année (fix bug year)", async () => {
@@ -645,12 +645,12 @@ describe("useMissions – getMissionsByPeriod (compléments)", () => {
 
   it("retourne [] si periodType est vide", async () => {
     const { result } = await renderWithMissions();
-    expect(result.current.getMissionsByPeriod("", 2, null, 2026)).toEqual([]);
+    expect(result.current.getMissionsByPeriod("", 2)).toEqual([]);
   });
 
   it("retourne [] si periodValue est 0 (falsy)", async () => {
     const { result } = await renderWithMissions();
-    expect(result.current.getMissionsByPeriod("semaine", 0, null, 2026)).toEqual([]);
+    expect(result.current.getMissionsByPeriod("semaine", 0)).toEqual([]);
   });
 
   it("filtre par patronId dans getMissionsByPeriod (type mois)", async () => {

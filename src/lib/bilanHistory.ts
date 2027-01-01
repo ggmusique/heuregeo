@@ -49,11 +49,11 @@ export function sumResteAPercevoir(
 export function splitHistoriqueRows(rows: HistoriqueRow[] = []): NormalizedHistorique {
   const impayes = rows
     .filter((r) => r.paye === false)
-    .sort((a, b) => Number(b.periode_value) - Number(a.periode_value));
+    .sort((a, b) => b.periode_index - a.periode_index);
 
   const payes = rows
     .filter((r) => r.paye === true)
-    .sort((a, b) => Number(b.periode_value) - Number(a.periode_value));
+    .sort((a, b) => b.periode_index - a.periode_index);
 
   return { impayes, payes, all: rows };
 }

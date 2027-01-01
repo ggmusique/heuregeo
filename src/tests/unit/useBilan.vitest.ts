@@ -329,7 +329,7 @@ describe("useBilan — contrat actif selon contract_active_since", () => {
   });
 
   it("A1 — semaine avant activation: pas de quota appliqué", async () => {
-    const year = new Date().getFullYear();
+    const year = 2026;
     const weekValue = "10";
     const weekStart = getWeekStartDate(Number(weekValue), year);
     const activeSince = addDays(weekStart, 7);
@@ -361,7 +361,7 @@ describe("useBilan — contrat actif selon contract_active_since", () => {
   });
 
   it("A2 — semaine avant activation: overflow_rule ignorée", async () => {
-    const year = new Date().getFullYear();
+    const year = 2026;
     const weekValue = "11";
     const weekStart = getWeekStartDate(Number(weekValue), year);
     const mission = makeMission({
@@ -391,7 +391,7 @@ describe("useBilan — contrat actif selon contract_active_since", () => {
   });
 
   it("A3 — semaine avant activation: resteAPercevoir = missions brutes", async () => {
-    const year = new Date().getFullYear();
+    const year = 2026;
     const weekValue = "12";
     const weekStart = getWeekStartDate(Number(weekValue), year);
     const mission = makeMission({
@@ -420,7 +420,7 @@ describe("useBilan — contrat actif selon contract_active_since", () => {
   });
 
   it("A4 — semaine avant activation: aucun overtime_to_reserve", async () => {
-    const year = new Date().getFullYear();
+    const year = 2026;
     const weekValue = "13";
     const weekStart = getWeekStartDate(Number(weekValue), year);
     const mission = makeMission({
@@ -450,7 +450,7 @@ describe("useBilan — contrat actif selon contract_active_since", () => {
   });
 
   it("B1 — après activation: mode tout payable = 100% heures sup payées", async () => {
-    const year = new Date().getFullYear();
+    const year = 2026;
     const weekValue = "14";
     const weekStart = getWeekStartDate(Number(weekValue), year);
     const mission = makeMission({
@@ -482,7 +482,7 @@ describe("useBilan — contrat actif selon contract_active_since", () => {
   });
 
   it("B2 — après activation: mode tout en banque = 100% heures sup en réserve", async () => {
-    const year = new Date().getFullYear();
+    const year = 2026;
     const weekValue = "15";
     const weekStart = getWeekStartDate(Number(weekValue), year);
     const mission = makeMission({
@@ -514,7 +514,7 @@ describe("useBilan — contrat actif selon contract_active_since", () => {
   });
 
   it("B3 — après activation: mode mixte = split selon ratio", async () => {
-    const year = new Date().getFullYear();
+    const year = 2026;
     const weekValue = "16";
     const weekStart = getWeekStartDate(Number(weekValue), year);
     const mission = makeMission({
@@ -546,7 +546,7 @@ describe("useBilan — contrat actif selon contract_active_since", () => {
   });
 
   it("B4 — quota respecté: pas d'heures sup", async () => {
-    const year = new Date().getFullYear();
+    const year = 2026;
     const weekValue = "17";
     const weekStart = getWeekStartDate(Number(weekValue), year);
     const mission = makeMission({
@@ -576,7 +576,7 @@ describe("useBilan — contrat actif selon contract_active_since", () => {
   });
 
   it("C1 — semaine égale à contract_active_since: contrat actif", async () => {
-    const year = new Date().getFullYear();
+    const year = 2026;
     const weekValue = "18";
     const weekStart = getWeekStartDate(Number(weekValue), year);
     const mission = makeMission({
@@ -606,7 +606,7 @@ describe("useBilan — contrat actif selon contract_active_since", () => {
 
   it("C2 — 0h travaillées après activation et aucune mission: pas de déficit calculé", async () => {
     const triggerAlert = vi.fn();
-    const year = new Date().getFullYear();
+    const year = 2026;
     const weekValue = "19";
     const weekStart = getWeekStartDate(Number(weekValue), year);
 
@@ -640,7 +640,7 @@ describe("useBilan — contrat actif selon contract_active_since", () => {
   });
 
   it("C3 — frontière S52/S1: comparaison basée sur la date de début ISO semaine", async () => {
-    const year = new Date().getFullYear();
+    const year = 2026;
     const week1Start = getWeekStartDate(1, year);
     const activeSince = `${year}-01-01`;
 

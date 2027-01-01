@@ -148,7 +148,7 @@ async function runWeeklyBilan(input: {
   return result;
 }
 
-const YEAR = new Date().getFullYear();
+const YEAR = 2026;
 
 beforeEach(() => {
   vi.mocked(bilanRepository.fetchWeeklyAcompteMetrics).mockResolvedValue({

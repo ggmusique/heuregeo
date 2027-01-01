@@ -10,6 +10,9 @@ import {
   fetchMissionsDiag,
 } from "../services/api/diagnosticsApi";
 import type { DiagMissionRow } from "../services/api/diagnosticsApi";
+import { formatWeekName, indexToWeek, weekExists, weekToIndex } from "../lib/weekPeriod";
+import { getWeekAndYear } from "../utils/dateUtils";
+import type { WeekYear } from "../utils/dateUtils";
 import { DIAGNOSTICS_MESSAGES } from "../constants/messages";
 import { runAsyncAction } from "../utils/asyncAction";
 import { PhantomCleanupCard } from "../components/diagnostics/PhantomCleanupCard";
@@ -67,7 +70,7 @@ interface DiagnosticsPageProps {
   kmFraisThisWeek?: KmFraisResult;
   onRegeocoderBatch?: ((lieux: Lieu[]) => Promise<unknown>) | null;
   onRecalculerKmSemaine?: (() => Promise<unknown>) | null;
-  onRebuildBilans?: ((patronId: string | null, start: number, end: number) => Promise<unknown>) | null;
+  onRebuildBilans?: ((patronId: string | null, start: number, end: number, year: number) => Promise<unknown>) | null;
   onRepairBilans?: ((patronId: string | null) => Promise<unknown>) | null;
   patrons?: Patron[];
   onMissionDelete?: (id: string) => Promise<void>;
@@ -100,6 +103,7 @@ export const DiagnosticsPage = ({
   const [rebuildPatronId, setRebuildPatronId] = useState("");
   const [rebuildStart, setRebuildStart] = useState("1");
   const [rebuildEnd, setRebuildEnd] = useState("20");
+  const [rebuildYear, setRebuildYear] = useState(() => String(getWeekAndYear(new Date()).year));
   const [repairLoading, setRepairLoading] = useState(false);
   const [repairResult, setRepairResult] = useState<RepairResult | null>(null);
   const [repairPatronId, setRepairPatronId] = useState("");
@@ -108,7 +112,9 @@ export const DiagnosticsPage = ({
 
   // --- Diagnostic financier ---
   const [diagPatronId, setDiagPatronId] = useState("");
-  const [diagWeek, setDiagWeek] = useState("");
+  const [diagWeekInput, setDiagWeekInput] = useState("");
+  const [diagYear, setDiagYear] = useState(() => String(getWeekAndYear(new Date()).year));
+  const diagWeek: WeekYear = { week: Number(diagWeekInput), year: Number(diagYear) };
   const [diagData, setDiagData] = useState<DiagData | null>(null);
   const [diagLoading, setDiagLoading] = useState(false);
   const [diagError, setDiagError] = useState<string | null>(null);
@@ -179,7 +185,8 @@ export const DiagnosticsPage = ({
     if (!fn) return;
     const start = parseInt(rebuildStart, 10);
     const end = parseInt(rebuildEnd, 10);
-    if (!start || !end || start > end) {
+    const year = parseInt(rebuildYear, 10);
+    if (!start || !end || start > end || !weekExists({ week: start, year })) {
       showMsg(DIAGNOSTICS_MESSAGES.INVALID_WEEK_RANGE, true);
       return;
     }
@@ -187,7 +194,7 @@ export const DiagnosticsPage = ({
     setActionMsg(null);
     try {
       await runAsyncAction({
-        run: () => fn(rebuildPatronId || null, start, end),
+        run: () => fn(rebuildPatronId || null, start, end, year),
         onSuccess: (result) => showMsg(result?.message || DIAGNOSTICS_MESSAGES.REBUILD_DONE, !result?.success),
         onError: (msg) => showMsg(msg, true),
         fallbackErrorMessage: DIAGNOSTICS_MESSAGES.REBUILD_FAILED,
@@ -265,9 +272,7 @@ export const DiagnosticsPage = ({
   };
 
   const loadDiagnostique = async () => {
-    if (!diagPatronId || !diagWeek) return;
-    const wk = parseInt(diagWeek, 10);
-    if (!wk || wk < 1 || wk > 53) return;
+    if (!diagPatronId || !weekExists(diagWeek)) return;
 
     setDiagLoading(true);
     setDiagError(null);
@@ -275,12 +280,12 @@ export const DiagnosticsPage = ({
     try {
       const [bilanRes, precedentsRes, acomptesRes, allocRes, fraisRes, missionsRes] =
         await Promise.all([
-          fetchBilanStatus(diagPatronId, wk),
-          fetchBilansPrecedents(diagPatronId, wk),
+          fetchBilanStatus(diagPatronId, diagWeek),
+          fetchBilansPrecedents(diagPatronId, diagWeek),
           fetchAcomptesDiag(diagPatronId),
           fetchAcompteAllocationsDiag(diagPatronId),
-          fetchFraisKmDiag(diagPatronId, wk),
-          fetchMissionsDiag(diagPatronId, wk),
+          fetchFraisKmDiag(diagPatronId, diagWeek),
+          fetchMissionsDiag(diagPatronId, diagWeek),
         ]);
 
       const queryErrors = [
@@ -440,8 +445,17 @@ export const DiagnosticsPage = ({
               <label className="text-[10px] uppercase text-[var(--color-text-dim)] tracking-wider">Semaine n°</label>
               <input
                 type="number" min="1" max="53"
-                value={diagWeek}
-                onChange={(e) => { setDiagWeek(e.target.value); setDiagData(null); }}
+                value={diagWeekInput}
+                onChange={(e) => { setDiagWeekInput(e.target.value); setDiagData(null); }}
+                className="w-full mt-1 px-2 py-1.5 rounded-lg bg-[var(--color-surface-offset)] border border-[var(--color-border)] text-[var(--color-text)] text-base font-mono text-center"
+              />
+            </div>
+            <div className="w-20">
+              <label className="text-[10px] uppercase text-[var(--color-text-dim)] tracking-wider">Année</label>
+              <input
+                type="number" min="2020" max="2100"
+                value={diagYear}
+                onChange={(e) => { setDiagYear(e.target.value); setDiagData(null); }}
                 className="w-full mt-1 px-2 py-1.5 rounded-lg bg-[var(--color-surface-offset)] border border-[var(--color-border)] text-[var(--color-text)] text-base font-mono text-center"
               />
             </div>
@@ -449,8 +463,8 @@ export const DiagnosticsPage = ({
           <button
             type="button"
             onClick={loadDiagnostique}
-            disabled={diagLoading || !diagPatronId || !diagWeek}
-            className={`w-full px-4 py-3 rounded-xl font-black text-[11px] uppercase tracking-widest border transition-colors transition-transform active:scale-95 border-cyan-500/40 text-cyan-300 bg-cyan-600/10 hover:bg-cyan-600/20 ${diagLoading || !diagPatronId || !diagWeek ? "opacity-40 cursor-not-allowed" : ""}`}
+            disabled={diagLoading || !diagPatronId || !diagWeekInput}
+            className={`w-full px-4 py-3 rounded-xl font-black text-[11px] uppercase tracking-widest border transition-colors transition-transform active:scale-95 border-cyan-500/40 text-cyan-300 bg-cyan-600/10 hover:bg-cyan-600/20 ${diagLoading || !diagPatronId || !diagWeekInput ? "opacity-40 cursor-not-allowed" : ""}`}
           >
             {diagLoading ? "Chargement…" : "Charger"}
           </button>
@@ -618,6 +632,15 @@ export const DiagnosticsPage = ({
                     className="w-full mt-1 px-2 py-1.5 rounded-lg bg-[var(--color-surface-offset)] border border-[var(--color-border)] text-[var(--color-text)] text-base font-mono text-center"
                   />
                 </div>
+                <div className="w-20">
+                  <label className="text-[10px] uppercase text-[var(--color-text-dim)] tracking-wider">Année</label>
+                  <input
+                    type="number" min="2020" max="2100"
+                    value={rebuildYear}
+                    onChange={(e) => setRebuildYear(e.target.value)}
+                    className="w-full mt-1 px-2 py-1.5 rounded-lg bg-[var(--color-surface-offset)] border border-[var(--color-border)] text-[var(--color-text)] text-base font-mono text-center"
+                  />
+                </div>
               </div>
               <button
                 type="button"
@@ -762,7 +785,7 @@ function AnomalyCard({ severity, title, description, list, action }: {
   );
 }
 
-function HumanSummaryCard({ diagData, diagWeek }: { diagData: DiagData; diagWeek: number | string }) {
+function HumanSummaryCard({ diagData, diagWeek }: { diagData: DiagData; diagWeek: WeekYear }) {
   const sentences = getHumanDiagnosticSummary(diagData, diagWeek);
   if (!sentences || sentences.length === 0) return null;
 
@@ -843,7 +866,7 @@ function getStaticAnomalies({ kmEnabled, domLat, domLng, lieuxSansCoords, lieuxS
   return anomalies;
 }
 
-function getDiagDataAnomalies(diagData: DiagData, diagWeek: number | string): Anomaly[] {
+function getDiagDataAnomalies(diagData: DiagData, diagWeek: WeekYear): Anomaly[] {
   const anomalies: Anomaly[] = [];
   const bilan = diagData.bilan;
 
@@ -851,7 +874,7 @@ function getDiagDataAnomalies(diagData: DiagData, diagWeek: number | string): An
   if (bilan?.paye && (bilan.reste_a_percevoir ?? 0) > 0.01) {
     anomalies.push({
       severity: "critical",
-      message: `Semaine n° ${diagWeek} marquée payée mais un montant de ${(bilan.reste_a_percevoir ?? 0).toFixed(2)} € reste à recevoir.`,
+      message: `Semaine n° ${formatWeekName(diagWeek)} marquée payée mais un montant de ${(bilan.reste_a_percevoir ?? 0).toFixed(2)} € reste à recevoir.`,
     });
   }
 
@@ -891,20 +914,20 @@ function getDiagDataAnomalies(diagData: DiagData, diagWeek: number | string): An
   return anomalies;
 }
 
-function getHumanDiagnosticSummary(diagData: DiagData | null, diagWeek: number | string): string[] {
+function getHumanDiagnosticSummary(diagData: DiagData | null, diagWeek: WeekYear): string[] {
   if (!diagData) return [];
   const sentences = [];
   const bilan = diagData.bilan;
-  const wk = parseInt(String(diagWeek), 10);
+  const weekName = formatWeekName(diagWeek);
 
   // Phrase 1 : état du bilan
   if (!bilan) {
-    sentences.push(`Aucun bilan enregistré pour la semaine n° ${diagWeek}.`);
+    sentences.push(`Aucun bilan enregistré pour la semaine n° ${weekName}.`);
   } else if (bilan.paye) {
     const dateStr = bilan.date_paiement
       ? new Date(bilan.date_paiement).toLocaleDateString("fr-FR")
       : null;
-    sentences.push(`La semaine n° ${diagWeek} est soldée${dateStr ? ` le ${dateStr}` : ""}.`);
+    sentences.push(`La semaine n° ${weekName} est soldée${dateStr ? ` le ${dateStr}` : ""}.`);
     if ((bilan.reste_a_percevoir ?? 0) > 0.01) {
       sentences.push(
         `Attention : elle est marquée payée mais un montant de ${(bilan.reste_a_percevoir ?? 0).toFixed(2)} € reste à recevoir.`
@@ -913,21 +936,21 @@ function getHumanDiagnosticSummary(diagData: DiagData | null, diagWeek: number |
   } else {
     const reste = (bilan.reste_a_percevoir ?? 0);
     if (reste > 0.01) {
-      sentences.push(`La semaine n° ${diagWeek} reste impayée — montant encore dû : ${reste.toFixed(2)} €.`);
+      sentences.push(`La semaine n° ${weekName} reste impayée — montant encore dû : ${reste.toFixed(2)} €.`);
     } else {
-      sentences.push(`La semaine n° ${diagWeek} n'est pas marquée payée mais le montant à recevoir est nul.`);
+      sentences.push(`La semaine n° ${weekName} n'est pas marquée payée mais le montant à recevoir est nul.`);
     }
   }
 
   // Phrase 2 : acomptes & allocations sur cette semaine
-  const allocsThisWeek = diagData.allocations.filter((al) => al.periode_index === wk);
+  const allocsThisWeek = diagData.allocations.filter((al) => al.periode_index === weekToIndex(diagWeek));
   if (allocsThisWeek.length > 0) {
     const acompteIds = [...new Set(allocsThisWeek.map((al) => al.acompte_id))];
     if (acompteIds.length === 1) {
       const ac = diagData.acomptes.find((a) => a.id === acompteIds[0]);
       if (ac) {
         const allAllocsForAc = diagData.allocations.filter((al) => al.acompte_id === ac.id);
-        const semaines = allAllocsForAc.map((al) => `semaine n° ${al.periode_index}`).join(", ");
+        const semaines = allAllocsForAc.map((al) => `semaine n° ${formatWeekName(indexToWeek(al.periode_index))}`).join(", ");
         sentences.push(
           `Une avance de ${ac.montant.toFixed(2)} € a été allouée sur ${semaines}.`
         );
@@ -935,11 +958,11 @@ function getHumanDiagnosticSummary(diagData: DiagData | null, diagWeek: number |
     } else {
       const totalCouvert = allocsThisWeek.reduce((s, al) => s + al.amount, 0);
       sentences.push(
-        `${acompteIds.length} avances couvrent ${totalCouvert.toFixed(2)} € sur la semaine n° ${diagWeek}.`
+        `${acompteIds.length} avances couvrent ${totalCouvert.toFixed(2)} € sur la semaine n° ${weekName}.`
       );
     }
   } else if (diagData.acomptes.length > 0) {
-    sentences.push(`Aucune avance n'est allouée à la semaine n° ${diagWeek}.`);
+    sentences.push(`Aucune avance n'est allouée à la semaine n° ${weekName}.`);
   } else {
     sentences.push("Aucune avance enregistrée pour ce patron.");
   }
@@ -954,10 +977,10 @@ function getHumanDiagnosticSummary(diagData: DiagData | null, diagWeek: number |
   return sentences;
 }
 
-function buildDiagnosticClipboardText(diagData: DiagData, diagWeek: number | string, patronNom: string): string {
+function buildDiagnosticClipboardText(diagData: DiagData, diagWeek: WeekYear, patronNom: string): string {
   const lines = [];
   lines.push(`Patron : ${patronNom || "—"}`);
-  lines.push(`Semaine : ${diagWeek}`);
+  lines.push(`Semaine : ${formatWeekName(diagWeek)}`);
   lines.push("");
 
   if (diagData.bilan) {
@@ -987,7 +1010,7 @@ function buildDiagnosticClipboardText(diagData: DiagData, diagWeek: number | str
     lines.push("- Aucune allocation");
   } else {
     diagData.allocations.forEach((al) => {
-      lines.push(`- Semaine n° ${al.periode_index} : ${al.amount.toFixed(2)} €`);
+      lines.push(`- Semaine n° ${formatWeekName(indexToWeek(al.periode_index))} : ${al.amount.toFixed(2)} €`);
     });
   }
 

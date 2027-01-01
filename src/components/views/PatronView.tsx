@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "../../services/supabase";
-import { getWeekNumber } from "../../utils/dateUtils";
+import { getWeekAndYear } from "../../utils/dateUtils";
 
 import { useMissions } from "../../hooks/useMissions";
 import { useFrais } from "../../hooks/useFrais";
@@ -102,10 +102,10 @@ function PatronViewInner({
       .then(({ data }) => { if (data?.nom) setPatronNom(data.nom as string); });
   }, [access.patronId, access.patronNom]);
 
-  const currentWeek = useMemo(() => getWeekNumber(new Date()), []);
+  const { week: currentWeek, year: currentWeekYear } = useMemo(() => getWeekAndYear(new Date()), []);
   const missionsThisWeek = useMemo(
-    () => getMissionsByWeek(currentWeek, access.patronId),
-    [getMissionsByWeek, currentWeek, access.patronId],
+    () => getMissionsByWeek(currentWeek, access.patronId, currentWeekYear),
+    [getMissionsByWeek, currentWeek, currentWeekYear, access.patronId],
   );
 
   // Patron fictif pour que useBilan puisse afficher le nom

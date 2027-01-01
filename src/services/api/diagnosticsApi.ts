@@ -1,4 +1,8 @@
 import { supabase } from "../supabase";
+import { computePeriodDates } from "../../lib/bilanPeriods";
+import { weekToIndex, weekToValue } from "../../lib/weekPeriod";
+import { PERIOD_TYPES } from "../../constants/bilanPeriods";
+import type { WeekYear } from "../../utils/dateUtils";
 
 // ─── Types ───────────────────────────────────────────────────────────
 
@@ -47,37 +51,19 @@ export interface UnpaidBilanRow {
   patron_id: string;
 }
 
-// ─── Helpers ────────────────────────────────────────────────────
-
-/** Numéro de semaine ISO → lundi (YYYY-MM-DD). */
-export function isoWeekStart(wk: number, year: number = new Date().getFullYear()): string {
-  const jan4 = new Date(year, 0, 4);
-  const dow = jan4.getDay() || 7;
-  const d = new Date(jan4);
-  d.setDate(jan4.getDate() - (dow - 1) + (wk - 1) * 7);
-  return d.toISOString().slice(0, 10);
-}
-
-/** Numéro de semaine ISO → dimanche (YYYY-MM-DD). */
-export function isoWeekEnd(wk: number, year: number = new Date().getFullYear()): string {
-  const d = new Date(isoWeekStart(wk, year));
-  d.setDate(d.getDate() + 6);
-  return d.toISOString().slice(0, 10);
-}
-
 // ─── Requêtes API ─────────────────────────────────────────────────
 
 /** Bilan d'une semaine précise pour un patron donné. */
 export const fetchBilanStatus = async (
   patronId: string,
-  week: number
+  week: WeekYear
 ): Promise<{ data: BilanStatusRow | null; error: string | null }> => {
   const { data, error } = await supabase
     .from("bilans_status_v2")
     .select("ca_brut_periode, acompte_consomme, reste_a_percevoir, paye, date_paiement, periode_index, id")
     .eq("patron_id", patronId)
     .eq("periode_type", "semaine")
-    .eq("periode_index", week)
+    .eq("periode_index", weekToIndex(week))
     .maybeSingle();
 
   return {
@@ -89,14 +75,14 @@ export const fetchBilanStatus = async (
 /** Bilans des semaines précédentes non soldées pour un patron donné. */
 export const fetchBilansPrecedents = async (
   patronId: string,
-  beforeWeek: number
+  beforeWeek: WeekYear
 ): Promise<{ data: BilanStatusPrecedentRow[]; error: string | null }> => {
   const { data, error } = await supabase
     .from("bilans_status_v2")
     .select("periode_index, reste_a_percevoir, paye")
     .eq("patron_id", patronId)
     .eq("periode_type", "semaine")
-    .lt("periode_index", beforeWeek)
+    .lt("periode_index", weekToIndex(beforeWeek))
     .or("paye.eq.false,reste_a_percevoir.gt.0");
 
   return {
@@ -140,14 +126,15 @@ export const fetchAcompteAllocationsDiag = async (
 /** Frais kilométriques d'un patron sur une semaine ISO donnée. */
 export const fetchFraisKmDiag = async (
   patronId: string,
-  week: number
+  week: WeekYear
 ): Promise<{ data: DiagFraisKmRow[]; error: string | null }> => {
+  const { debutPeriode, finPeriode } = computePeriodDates(PERIOD_TYPES.SEMAINE, weekToValue(week));
   const { data, error } = await supabase
     .from("frais_km")
     .select("date_frais, distance_km, rate_per_km, amount, mission_id")
     .eq("patron_id", patronId)
-    .gte("date_frais", isoWeekStart(week))
-    .lte("date_frais", isoWeekEnd(week))
+    .gte("date_frais", debutPeriode)
+    .lte("date_frais", finPeriode)
     .order("date_frais");
 
   return {
@@ -199,14 +186,15 @@ export interface DiagMissionRow {
 /** Missions d'un patron sur une semaine ISO donnée. */
 export const fetchMissionsDiag = async (
   patronId: string,
-  week: number
+  week: WeekYear
 ): Promise<{ data: DiagMissionRow[]; error: string | null }> => {
+  const { debutPeriode, finPeriode } = computePeriodDates(PERIOD_TYPES.SEMAINE, weekToValue(week));
   const { data, error } = await supabase
     .from("missions")
     .select("id, client, lieu, date_mission, debut, fin, duree, montant, patron_id, lieu_id, client_id")
     .eq("patron_id", patronId)
-    .gte("date_mission", isoWeekStart(week))
-    .lte("date_mission", isoWeekEnd(week))
+    .gte("date_mission", debutPeriode)
+    .lte("date_mission", finPeriode)
     .order("date_mission");
 
   return {

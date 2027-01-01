@@ -12,9 +12,9 @@ export interface UseBilanParams {
   missions: Mission[];
   fraisDivers: FraisDivers[];
   patrons?: Patron[];
-  getMissionsByWeek: (weekNumber: number, patronId?: string | null, year?: number) => Mission[];
-  getMissionsByPeriod: (periodType: string, periodValue: string | number, patronId?: string | null, year?: number) => Mission[];
-  getFraisByWeek: (weekNumber: number, patronId?: string | null) => FraisDivers[];
+  getMissionsByWeek: (weekNumber: number, patronId: string | null, year: number) => Mission[];
+  getMissionsByPeriod: (periodType: string, periodValue: string | number, patronId?: string | null) => Mission[];
+  getFraisByWeek: (weekNumber: number, patronId: string | null, year: number) => FraisDivers[];
   getTotalFrais: (fraisList?: FraisDivers[]) => number;
   getSoldeAvant: (dateRef: string, patronId?: string | null) => number;
   getAcomptesDansPeriode: (dateDebut: string, dateFin: string, patronId?: string | null) => number;
@@ -57,6 +57,6 @@ export interface UseBilanReturn {
   hasNextWeek: boolean;
   handleWeekChange: (newValue: string) => void;
   recalculerFraisKm: (patronId?: string | null) => Promise<void>;
-  rebuildBilans: (patronId: string | null, startWeek: number, endWeek: number) => Promise<RebuildResult>;
+  rebuildBilans: (patronId: string | null, startWeek: number, endWeek: number, year: number) => Promise<RebuildResult>;
   repairBilansDB: (patronId: string | null) => Promise<RepairResult>;
 }

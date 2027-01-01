@@ -1,8 +1,11 @@
+import { LEGACY_WEEK_YEAR, parseWeekValue } from "../lib/weekPeriod";
+
 /**
  * Génère un nom de fichier PDF humain et professionnel.
  *
  * Exemples :
  *   buildPdfFilename("Geoffrey", null, "semaine", "19") → "Geoffrey semaine 19.pdf"
+ *   buildPdfFilename("Geoffrey", null, "semaine", "2027-W03") → "Geoffrey semaine 3 2027.pdf"
  *   buildPdfFilename("Annie",    null, "mois",    "2026-05") → "Annie mai 2026.pdf"
  *   buildPdfFilename(null, "Dupont", "annee", "2026") → "Dupont 2026.pdf"
  *
@@ -28,7 +31,9 @@ function sanitizeName(raw: string): string {
 /** Formate le libellé de la période pour le nom de fichier. */
 function formatPeriod(periodType: string, periodValue: string): string {
   if (periodType === "semaine") {
-    return `semaine ${periodValue}`;
+    const week = parseWeekValue(periodValue);
+    if (!week) return `semaine ${periodValue}`;
+    return `semaine ${week.week}${week.year === LEGACY_WEEK_YEAR ? "" : ` ${week.year}`}`;
   }
   if (periodType === "mois") {
     const [year, month] = (periodValue || "").split("-");

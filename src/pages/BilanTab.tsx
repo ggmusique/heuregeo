@@ -390,7 +390,7 @@ export const BilanTab = ({
   return (
     <div className="animate-in fade-in duration-500">
       <RapportBilanVisualV1
-        title={bilan.bilanContent?.titre || `Semaine ${bilan.bilanPeriodValue}`}
+        title={bilan.bilanContent?.titre || bilan.formatPeriodLabel(bilan.bilanPeriodValue)}
         subtitle={bilan.formatPeriodLabel(bilan.bilanPeriodValue)}
         onBack={() => bilan.setShowBilan(false)}
         onOpenGroupedPeriod={(periodType, periodValue) => {
@@ -490,7 +490,7 @@ export const BilanTab = ({
             deltaHours: -hours,
             periodType: "semaine",
             periodValue,
-            comment: `Comblement déficit contrat — semaine ${periodValue}`,
+            comment: `Comblement déficit contrat — ${bilan.formatPeriodLabel(periodValue).toLowerCase()}`,
           });
         }}
       />

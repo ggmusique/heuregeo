@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { formatEuro, formatDateFR } from "../utils/formatters";
-import { getWeekNumber } from "../utils/dateUtils";
+import { formatPeriodLabel } from "../lib/bilanPeriods";
+import { dateToWeekIndex } from "../lib/weekPeriod";
+import { PERIOD_TYPES } from "../constants/bilanPeriods";
 import { useLabels } from "../contexts/LabelsContext";
 import { usePermissions } from "../contexts/PermissionsContext";
 import { StatsCharts } from "../components/stats/StatsCharts";
@@ -99,13 +101,13 @@ export const HistoriqueTab = ({
     return `${MONTH_NAMES[parseInt(m, 10) - 1]} ${y}`;
   };
 
-  // Build a set of week numbers from existing missions (to filter deleted-mission rows)
-  const validWeekNums = useMemo(() => {
-    const set = new Set();
+  // Semaines qui ont encore au moins une mission (pour masquer les lignes orphelines)
+  const validWeekIndexes = useMemo(() => {
+    const set = new Set<number>();
     missions.forEach((m) => {
       if (!m.date_iso) return;
       if (effectivePatronId && m.patron_id !== effectivePatronId) return;
-      set.add(getWeekNumber(new Date(m.date_iso)));
+      set.add(dateToWeekIndex(new Date(m.date_iso)));
     });
     return set;
   }, [missions, effectivePatronId]);
@@ -114,22 +116,16 @@ export const HistoriqueTab = ({
   const filteredImpayes = useMemo(
     () =>
       missions.length > 0
-        ? (historique.impayes || []).filter((row: HistoriqueRow) => {
-            const wk = parseInt(String(row.periode_value), 10);
-            return Number.isFinite(wk) && validWeekNums.has(wk);
-          })
+        ? (historique.impayes || []).filter((row: HistoriqueRow) => validWeekIndexes.has(row.periode_index))
         : historique.impayes || [],
-    [historique.impayes, validWeekNums, missions.length]
+    [historique.impayes, validWeekIndexes, missions.length]
   );
   const filteredPayes = useMemo(
     () =>
       missions.length > 0
-        ? (historique.payes || []).filter((row: HistoriqueRow) => {
-            const wk = parseInt(String(row.periode_value), 10);
-            return Number.isFinite(wk) && validWeekNums.has(wk);
-          })
+        ? (historique.payes || []).filter((row: HistoriqueRow) => validWeekIndexes.has(row.periode_index))
         : historique.payes || [],
-    [historique.payes, validWeekNums, missions.length]
+    [historique.payes, validWeekIndexes, missions.length]
   );
 
   // ── Missions filtrées (onglet Missions) ───────────────────────────────────
@@ -210,7 +206,6 @@ export const HistoriqueTab = ({
         (() => {
           // Calculs dashboard
           const currentMonth = new Date().toISOString().substring(0, 7);
-          const currentWeek = getWeekNumber(new Date());
 
           // CA ce mois
           const missionsMois = missions.filter((m) => {
@@ -407,7 +402,7 @@ export const HistoriqueTab = ({
                     >
                       <div>
                         <p className="font-black uppercase text-sm">
-                          Semaine {row.periode_value}
+                          {formatPeriodLabel(PERIOD_TYPES.SEMAINE, row.periode_value)}
                         </p>
                         <p className="text-[10px] opacity-50 mt-0.5">
                           {row.patron_nom || "Global"}
@@ -458,7 +453,7 @@ export const HistoriqueTab = ({
                     >
                       <div>
                         <p className="font-black uppercase text-sm">
-                          Semaine {row.periode_value}
+                          {formatPeriodLabel(PERIOD_TYPES.SEMAINE, row.periode_value)}
                         </p>
                         <p className="text-[10px] opacity-50 mt-0.5">
                           {row.patron_nom || "Global"}
