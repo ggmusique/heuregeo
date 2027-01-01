@@ -3,6 +3,7 @@ import "jspdf-autotable";
 import { formatEuro as formatEuroUi, formatHeures as formatHeuresUi, formatDateFR } from "./formatters";
 import { summarizeEnNoir } from "../lib/enNoir";
 import { buildPdfFilename } from "./pdfFilename";
+import { parseWeekValue } from "../lib/weekPeriod";
 
 /** jsPDF Helvetica cannot draw the French narrow no-break space (U+202F). */
 const pdfSafe = (value: string): string => value.replace(/[\u202f\u00a0\u2009]/g, " ");
@@ -32,11 +33,14 @@ const COLORS = {
  * Génère le numéro de document unique
  */
 const generateDocRef = (periodType: string, periodValue: string): string => {
-  const year = new Date().getFullYear();
+  let year = new Date().getFullYear();
   let periodStr = "PER";
   if (periodType === "semaine") {
-    const w = Number(periodValue);
-    if (!isNaN(w) && w > 0) periodStr = `S${String(w).padStart(2, "0")}`;
+    const parsed = parseWeekValue(periodValue);
+    if (parsed) {
+      year = parsed.year;
+      periodStr = `S${String(parsed.week).padStart(2, "0")}`;
+    }
   } else if (periodType === "mois") {
     const m = String(periodValue).match(/-(\d{2})$/);
     if (m) periodStr = `M${m[1]}`;

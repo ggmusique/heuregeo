@@ -1,7 +1,8 @@
 import { useState, useCallback, useMemo, useRef } from "react";
 import * as missionsApi from "../services/api/missionsApi";
 import { useLabels } from "../contexts/LabelsContext";
-import { getWeekAndYear } from "../utils/dateUtils";
+import { isSameWeek, parseWeekValue } from "../lib/weekPeriod";
+import { PERIOD_TYPES } from "../constants/bilanPeriods";
 import type { Mission } from "../types/entities";
 
 // ─── Types publics ────────────────────────────────────────────────────────────
@@ -16,8 +17,8 @@ export interface UseMissionsReturn {
   updateMission: (id: string, missionData: Partial<Mission>) => Promise<Mission>;
   deleteMission: (id: string) => Promise<void>;
   bulkCreateMissions: (validMissions: Partial<Mission>[]) => Promise<void>;
-  getMissionsByWeek: (weekNumber: number, patronId?: string | null, year?: number) => Mission[];
-  getMissionsByPeriod: (periodType: string, periodValue: string | number, patronId?: string | null, year?: number) => Mission[];
+  getMissionsByWeek: (weekNumber: number, patronId: string | null, year: number) => Mission[];
+  getMissionsByPeriod: (periodType: string, periodValue: string | number, patronId?: string | null) => Mission[];
   getMissionsByPatron: (patronId?: string | null) => Mission[];
 }
 
@@ -185,25 +186,17 @@ export const useMissions = (onError?: (msg: string) => void): UseMissionsReturn 
     };
   }, [missions]);
 
-  // -----------------------------------------------------------------------
-  // FILTRES BUSINESS - Corrigés pour prendre en compte l'ANNÉE ISO
-  // Fix Perplexity : antérieurement, on ne comparait que le n° de semaine
-  // sans l'année => les missions de la semaine 10 de 2025 apparaissaient
-  // dans le bilan de la semaine 10 de 2026.
-  // -----------------------------------------------------------------------
+  // L'année est celle de la semaine ISO, pas l'année civile : le 1er janvier
+  // 2027 appartient à la semaine 53 de 2026.
 
   const getMissionsByWeek = useCallback(
-    (weekNumber: number, patronId: string | null = null, year: number = new Date().getFullYear()): Mission[] => {
+    (weekNumber: number, patronId: string | null, year: number): Mission[] => {
       if (!weekNumber) return [];
       const missionsArray = Array.isArray(missions) ? missions : [];
       let filtered = missionsArray.filter((m) => {
         const mDate = m?.date_mission || m?.date_iso;
         if (!mDate) return false;
-        try {
-          // FIX : on compare la semaine ET l'année ISO
-          const { week, year: isoYear } = getWeekAndYear(new Date(mDate));
-          return week === weekNumber && isoYear === year;
-        } catch { return false; }
+        return isSameWeek(new Date(mDate), { week: weekNumber, year });
       });
       if (patronId) filtered = filtered.filter((m) => m?.patron_id === patronId);
       return filtered;
@@ -212,21 +205,17 @@ export const useMissions = (onError?: (msg: string) => void): UseMissionsReturn 
   );
 
   const getMissionsByPeriod = useCallback(
-    (periodType: string, periodValue: string | number, patronId: string | null = null, year: number = new Date().getFullYear()): Mission[] => {
+    (periodType: string, periodValue: string | number, patronId: string | null = null): Mission[] => {
       if (!periodType || !periodValue) return [];
+      const targetWeek = periodType === PERIOD_TYPES.SEMAINE ? parseWeekValue(periodValue) : null;
+      if (periodType === PERIOD_TYPES.SEMAINE && !targetWeek) return [];
       const missionsArray = Array.isArray(missions) ? missions : [];
       let filtered = missionsArray.filter((m) => {
         const mDate = m?.date_mission || m?.date_iso;
         if (!mDate) return false;
-        try {
-          if (periodType === "semaine") {
-            // FIX : on compare la semaine ET l'année ISO
-            const { week, year: isoYear } = getWeekAndYear(new Date(mDate));
-            return week === parseInt(String(periodValue)) && isoYear === year;
-          }
-          // mois "YYYY-MM" ou année "YYYY"
-          return mDate.startsWith(String(periodValue));
-        } catch { return false; }
+        if (targetWeek) return isSameWeek(new Date(mDate), targetWeek);
+        // mois "YYYY-MM" ou année "YYYY"
+        return mDate.startsWith(String(periodValue));
       });
       if (patronId) filtered = filtered.filter((m) => m?.patron_id === patronId);
       return filtered;

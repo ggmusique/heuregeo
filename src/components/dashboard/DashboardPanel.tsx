@@ -1,5 +1,6 @@
 import React, { useMemo, useEffect, useRef, useState, useCallback } from "react";
-import { getWeekNumber } from "../../utils/dateUtils";
+import { getWeekAndYear } from "../../utils/dateUtils";
+import { dateToWeekIndex, indexToWeek } from "../../lib/weekPeriod";
 import { formatEuro, formatHeures } from "../../utils/formatters";
 import { chartColors, chartOptions } from "../../utils/chartConfig";
 import { tokens } from "../../utils/designTokens";
@@ -27,7 +28,7 @@ declare global {
 }
 
 interface PreviousWeekData {
-  weekNum: number;
+  weekIndex: number;
   ca: number;
   hours: number;
   frais: number;
@@ -38,10 +39,14 @@ interface PreviousWeekData {
   missionsCount: number;
 }
 
-function getISOWeekYear(date: Date): number {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
-  return d.getUTCFullYear();
+function weekIndexOf(dateIso: string): number {
+  return dateToWeekIndex(new Date(dateIso + "T12:00:00"));
+}
+
+function weekIndexBefore(from: Date, weeksAgo: number): number {
+  const d = new Date(from);
+  d.setDate(d.getDate() - weeksAgo * 7);
+  return dateToWeekIndex(d);
 }
 
 function getMonthKey(dateIso: string | null): string | null {
@@ -92,8 +97,8 @@ export function DashboardPanel({
   const [totalImpayesDB, setTotalImpayesDB] = useState(0);
 
   const now = useMemo(() => new Date(), []);
-  const currentWeek = useMemo(() => getWeekNumber(now), [now]);
-  const currentYear = useMemo(() => now.getFullYear(), [now]);
+  const { week: currentWeek, year: currentYear } = useMemo(() => getWeekAndYear(now), [now]);
+  const currentWeekIndex = useMemo(() => dateToWeekIndex(now), [now]);
 
   const kmEnabled = kmSettings?.km_enable === true;
 
@@ -159,19 +164,15 @@ export function DashboardPanel({
   }, [missions, selectedPatronId]);
 
   const getMissionsForWeek = useCallback(
-    (weekOffset = 0) => {
-      const targetWeek = currentWeek + weekOffset;
-      return filteredMissions.filter((m) => {
-        if (!m.date_iso) return false;
-        const d = new Date(m.date_iso + "T12:00:00");
-        return getWeekNumber(d) === targetWeek && getISOWeekYear(d) === currentYear;
-      });
+    (weeksAgo: number) => {
+      const target = weekIndexBefore(now, weeksAgo);
+      return filteredMissions.filter((m) => !!m.date_iso && weekIndexOf(m.date_iso) === target);
     },
-    [filteredMissions, currentWeek, currentYear]
+    [filteredMissions, now]
   );
 
   const missionsThisWeek = useMemo(() => getMissionsForWeek(0), [getMissionsForWeek]);
-  const missionsLastWeek = useMemo(() => getMissionsForWeek(-1), [getMissionsForWeek]);
+  const missionsLastWeek = useMemo(() => getMissionsForWeek(1), [getMissionsForWeek]);
 
   const computeKmForMissions = useCallback(
     (missionsList: Mission[]) =>
@@ -211,10 +212,8 @@ export function DashboardPanel({
       items.filter((item) => {
         const dateVal = item[dateField];
         if (!dateVal) return false;
-        const d = new Date((dateVal as string) + "T12:00:00");
         return (
-          getWeekNumber(d) === currentWeek &&
-          getISOWeekYear(d) === currentYear &&
+          weekIndexOf(dateVal as string) === currentWeekIndex &&
           (!selectedPatronId || item.patron_id === selectedPatronId)
         );
       });
@@ -229,26 +228,18 @@ export function DashboardPanel({
       kmWeek: kmThisWeek.totalAmount,
       resteApercevoir: Math.max(0, kpis.ca.value + fraisWeek + kmThisWeek.totalAmount - acomptesWeek),
     };
-  }, [kpis.ca.value, fraisDivers, listeAcomptes, currentWeek, currentYear, selectedPatronId, kmThisWeek]);
+  }, [kpis.ca.value, fraisDivers, listeAcomptes, currentWeekIndex, selectedPatronId, kmThisWeek]);
 
-  const previousWeeks = useMemo(() => {
+  const previousWeeks = useMemo((): PreviousWeekData[] => {
     return Array.from({ length: 5 }, (_, i) => {
-      const weekNum = currentWeek - (i + 1);
-      if (weekNum < 1) return null;
-
-      const weekMissions = filteredMissions.filter((m) => {
-        if (!m.date_iso) return false;
-        const d = new Date(m.date_iso + "T12:00:00");
-        return getWeekNumber(d) === weekNum && getISOWeekYear(d) === currentYear;
-      });
+      const weekIndex = weekIndexBefore(now, i + 1);
+      const weekMissions = getMissionsForWeek(i + 1);
 
       const fraisWeek = fraisDivers
         .filter((f) => {
           if (!f.date_frais) return false;
-          const d = new Date(f.date_frais + "T12:00:00");
           return (
-            getWeekNumber(d) === weekNum &&
-            getISOWeekYear(d) === currentYear &&
+            weekIndexOf(f.date_frais) === weekIndex &&
             (!selectedPatronId || f.patron_id === selectedPatronId)
           );
         })
@@ -257,10 +248,8 @@ export function DashboardPanel({
       const acomptesWeek = listeAcomptes
         .filter((a) => {
           if (!a.date_acompte) return false;
-          const d = new Date(a.date_acompte + "T12:00:00");
           return (
-            getWeekNumber(d) === weekNum &&
-            getISOWeekYear(d) === currentYear &&
+            weekIndexOf(a.date_acompte) === weekIndex &&
             (!selectedPatronId || a.patron_id === selectedPatronId)
           );
         })
@@ -271,18 +260,18 @@ export function DashboardPanel({
       const km = computeKmForMissions(weekMissions);
 
       return {
-        weekNum,
+        weekIndex,
         ca,
         hours,
         frais: fraisWeek,
         acomptes: acomptesWeek,
         km: km.totalAmount,
         kmKm: km.totalKm,
-        reste: Math.max(0, ca - (allocByWeek[weekNum] || 0)),
+        reste: Math.max(0, ca - (allocByWeek[weekIndex] || 0)),
         missionsCount: weekMissions.length,
       };
-    }).filter((w): w is PreviousWeekData => w !== null);
-  }, [filteredMissions, fraisDivers, listeAcomptes, currentWeek, currentYear, selectedPatronId, computeKmForMissions, allocByWeek]);
+    });
+  }, [getMissionsForWeek, now, fraisDivers, listeAcomptes, selectedPatronId, computeKmForMissions, allocByWeek]);
 
   const topClients = useMemo(() => {
     const map: Record<string, { name: string; ca: number }> = {};
@@ -350,7 +339,7 @@ export function DashboardPanel({
           .select("ca_brut_periode, patron_id, periode_index")
           .eq("paye", false)
           .eq("periode_type", "semaine")
-          .lt("periode_index", currentWeek)
+          .lt("periode_index", currentWeekIndex)
           .gt("ca_brut_periode", 0.01);
 
         if (bilansError) throw bilansError;
@@ -370,7 +359,7 @@ export function DashboardPanel({
     };
 
     fetchAllocs();
-  }, [selectedPatronId, currentWeek]);
+  }, [selectedPatronId, currentWeekIndex]);
 
   useEffect(() => {
     if (!chartRef.current) return;
@@ -1189,7 +1178,7 @@ export function DashboardPanel({
 
                 return (
                   <div
-                    key={w.weekNum}
+                    key={w.weekIndex}
                     style={{
                       borderRadius: "12px",
                       overflow: "hidden",
@@ -1231,7 +1220,7 @@ export function DashboardPanel({
                             color: idx === 0 ? "var(--color-primary)" : "var(--color-text-muted)",
                           }}
                         >
-                          {w.weekNum}
+                          {indexToWeek(w.weekIndex).week}
                         </span>
                       </div>
 

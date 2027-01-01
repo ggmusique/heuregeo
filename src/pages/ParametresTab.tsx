@@ -166,7 +166,7 @@ interface ParametresTabProps {
   kmFraisThisWeek?: KmFraisResult | null;
   onRegeocoderBatch?: ((lieuxManquants: Lieu[]) => Promise<any>) | null;
   onRecalculerKmSemaine?: (() => Promise<{ message: string }>) | null;
-  onRebuildBilans?: ((patronId: string | null, startWeek: number, endWeek: number) => Promise<any>) | null;
+  onRebuildBilans?: ((patronId: string | null, startWeek: number, endWeek: number, year: number) => Promise<any>) | null;
   onRepairBilans?: ((patronId: string | null) => Promise<any>) | null;
   deleteAcompte?: ((id: string) => Promise<void>) | null;
   fetchAcomptes?: (() => Promise<any>) | null;

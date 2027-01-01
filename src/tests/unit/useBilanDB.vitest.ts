@@ -142,10 +142,10 @@ describe("getImpayePrecedent — bilans + allocations → impayé cumulé réel"
     vi.mocked(authService.getCurrentUserOrNull).mockResolvedValue(MOCK_USER as never);
   });
 
-  it("court-circuite à 0 sans appel DB si currentWeek < 2", async () => {
+  it("court-circuite à 0 sans appel DB si la période est invalide", async () => {
     const { result } = renderHook(() => useBilanDB(makeParams()));
     let impaye!: number;
-    await act(async () => { impaye = await result.current.getImpayePrecedent(1, PATRON_ID); });
+    await act(async () => { impaye = await result.current.getImpayePrecedent(0, PATRON_ID); });
     expect(impaye).toBe(0);
     expect(bilanRepository.fetchUnpaidWeeklyBilansBefore).not.toHaveBeenCalled();
   });
@@ -355,7 +355,7 @@ describe("rebuildBilans — boucle semaines → insert/update", () => {
       useBilanDB(makeParams({ getMissionsByPeriod }))
     );
     let res!: Awaited<ReturnType<typeof result.current.rebuildBilans>>;
-    await act(async () => { res = await result.current.rebuildBilans(PATRON_ID, 5, 7); });
+    await act(async () => { res = await result.current.rebuildBilans(PATRON_ID, 5, 7, 2026); });
     expect(res.success).toBe(true);
     expect(bilanRepository.insertBilanRow).toHaveBeenCalledTimes(3);
     expect(bilanRepository.insertBilanRow).toHaveBeenCalledWith(
@@ -370,7 +370,7 @@ describe("rebuildBilans — boucle semaines → insert/update", () => {
     vi.mocked(bilanRepository.fetchBilanByPeriodAndPatron).mockResolvedValue({ id: "existing-1" } as never);
     const { result } = renderHook(() => useBilanDB(makeParams()));
     let res!: Awaited<ReturnType<typeof result.current.rebuildBilans>>;
-    await act(async () => { res = await result.current.rebuildBilans(PATRON_ID, 5, 5); });
+    await act(async () => { res = await result.current.rebuildBilans(PATRON_ID, 5, 5, 2026); });
     expect(res.success).toBe(true);
     expect(bilanRepository.updateBilanRowById).toHaveBeenCalledWith(
       "existing-1",
@@ -383,7 +383,7 @@ describe("rebuildBilans — boucle semaines → insert/update", () => {
     vi.mocked(authService.getCurrentUserOrNull).mockResolvedValue(null);
     const { result } = renderHook(() => useBilanDB(makeParams()));
     let res!: Awaited<ReturnType<typeof result.current.rebuildBilans>>;
-    await act(async () => { res = await result.current.rebuildBilans(PATRON_ID, 5, 7); });
+    await act(async () => { res = await result.current.rebuildBilans(PATRON_ID, 5, 7, 2026); });
     expect(res.success).toBe(false);
     expect(res.message).toMatch(/connect/i);
     expect(bilanRepository.insertBilanRow).not.toHaveBeenCalled();

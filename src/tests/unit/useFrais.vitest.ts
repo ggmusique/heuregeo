@@ -315,7 +315,7 @@ describe("getFraisByWeek — filtre semaine", () => {
 
   it("retourne [] si weekNumber est 0 (falsy)", async () => {
     const { result } = await renderWithFrais([makeFrais()]);
-    expect(result.current.getFraisByWeek(0)).toEqual([]);
+    expect(result.current.getFraisByWeek(0, null, 2026)).toEqual([]);
   });
 
   it("filtre correctement par numéro de semaine ISO", async () => {
@@ -324,7 +324,7 @@ describe("getFraisByWeek — filtre semaine", () => {
 
     const { result } = await renderWithFrais([fSemaine2, fSemaine3]);
 
-    const res = result.current.getFraisByWeek(WEEK_2);
+    const res = result.current.getFraisByWeek(WEEK_2, null, 2026);
     expect(res).toHaveLength(1);
     expect(res[0].id).toBe("fw2");
   });
@@ -335,7 +335,7 @@ describe("getFraisByWeek — filtre semaine", () => {
 
     const { result } = await renderWithFrais([fp1, fp2]);
 
-    const res = result.current.getFraisByWeek(WEEK_2, "p1");
+    const res = result.current.getFraisByWeek(WEEK_2, "p1", 2026);
     expect(res).toHaveLength(1);
     expect(res[0].id).toBe("fp1");
   });
@@ -344,7 +344,7 @@ describe("getFraisByWeek — filtre semaine", () => {
     const fNull = makeFrais({ id: "fnull", date_frais: null });
     const { result } = await renderWithFrais([fNull]);
 
-    expect(result.current.getFraisByWeek(WEEK_2)).toHaveLength(0);
+    expect(result.current.getFraisByWeek(WEEK_2, null, 2026)).toHaveLength(0);
   });
 
   it("pas de filtre patron si patronId est null", async () => {
@@ -353,7 +353,7 @@ describe("getFraisByWeek — filtre semaine", () => {
 
     const { result } = await renderWithFrais([fp1, fp2]);
 
-    const res = result.current.getFraisByWeek(WEEK_2, null);
+    const res = result.current.getFraisByWeek(WEEK_2, null, 2026);
     expect(res).toHaveLength(2);
   });
 });

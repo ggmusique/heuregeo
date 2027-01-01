@@ -9,7 +9,7 @@ import {
   isWeekInPast,
 } from "../features/contracts/reserve/reserveWithdrawal";
 import { formatHeures } from "../utils/formatters";
-import { getWeekNumber } from "../utils/dateUtils";
+import { getWeekAndYear } from "../utils/dateUtils";
 
 interface ReserveTabProps {
   patronId: string | null;
@@ -73,8 +73,7 @@ export function ReserveTab({ patronId, patronName, quotaHours = 0, hourlyRate = 
       const weekMonday = new Date(thisMonday);
       weekMonday.setDate(thisMonday.getDate() + i * 7);
       const startIso = weekMonday.toISOString().split("T")[0];
-      const wn = getWeekNumber(weekMonday);
-      const yr = weekMonday.getFullYear();
+      const { week: wn, year: yr } = getWeekAndYear(weekMonday);
       weeks.push({ startIso, label: `S${wn} ${yr} (dès ${startIso})` });
     }
     return weeks;
@@ -115,8 +114,7 @@ export function ReserveTab({ patronId, patronName, quotaHours = 0, hourlyRate = 
 
     // Calcul du numéro de semaine ISO pour le period_value
     const weekMonday = new Date(`${plannedWeekStart}T00:00:00`);
-    const wn = getWeekNumber(weekMonday);
-    const yr = weekMonday.getFullYear();
+    const { week: wn, year: yr } = getWeekAndYear(weekMonday);
     const periodValue = `${yr}-W${String(wn).padStart(2, "0")}`;
 
     setPlanningLoading(true);

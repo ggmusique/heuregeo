@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { geocodeAddress } from "../utils/geocode";
 import { getKmEnabled } from "../utils/kmSettings";
-import { getWeekNumber } from "../utils/dateUtils";
+import { getWeekAndYear } from "../utils/dateUtils";
 import { KM_RATES } from "../utils/kmRatesByCountry";
 import { haversineKm, getLieuLabel } from "../utils/calculators";
 import { getCurrentUserOrNull } from "../services/authService";
@@ -42,7 +42,7 @@ interface UseKmDomicileParams {
   profile: UserProfile | null;
   saveProfile: (updates: Partial<UserProfile>) => Promise<{ data?: UserProfile; error?: string }>;
   lieux: Lieu[];
-  getMissionsByWeek: (weekNumber: number, patronId?: string | null, year?: number) => Mission[];
+  getMissionsByWeek: (weekNumber: number, patronId: string | null, year: number) => Mission[];
 }
 
 export interface UseKmDomicileReturn {
@@ -154,10 +154,10 @@ export function useKmDomicile({ profile, saveProfile, lieux, getMissionsByWeek }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.id, profile?.features]);
 
-  const currentWeek: number = getWeekNumber(new Date());
+  const { week: currentWeek, year: currentWeekYear } = getWeekAndYear(new Date());
   const missionsThisWeek = useMemo(
-    () => getMissionsByWeek(currentWeek).filter((m) => m && m.date_iso),
-    [getMissionsByWeek, currentWeek]
+    () => getMissionsByWeek(currentWeek, null, currentWeekYear).filter((m) => m && m.date_iso),
+    [getMissionsByWeek, currentWeek, currentWeekYear]
   );
 
   const kmFraisThisWeek = useMemo((): KmFraisResult => {

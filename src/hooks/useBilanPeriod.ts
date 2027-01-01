@@ -1,7 +1,8 @@
 import { useState, useCallback, useMemo, Dispatch, SetStateAction } from "react";
-import { getWeekNumber, isValidDateIso } from "../utils/dateUtils";
+import { getWeekAndYear, isValidDateIso } from "../utils/dateUtils";
 import { PERIOD_TYPES } from "../constants/bilanPeriods";
 import { computePeriodeIndex, formatPeriodLabel } from "../lib/bilanPeriods";
+import { weekToValue } from "../lib/weekPeriod";
 import type { Mission } from "../types/entities";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -36,7 +37,7 @@ export function useBilanPeriod({ missions }: { missions: Mission[] }): UseBilanP
       if (!isValidDateIso(mDate)) return;
       const d = new Date(mDate);
       if (bilanPeriodType === PERIOD_TYPES.SEMAINE) {
-        periods.add(String(getWeekNumber(d)));
+        periods.add(weekToValue(getWeekAndYear(d)));
       } else if (bilanPeriodType === PERIOD_TYPES.MOIS) {
         periods.add(mDate.substring(0, 7));
       } else if (bilanPeriodType === PERIOD_TYPES.ANNEE) {

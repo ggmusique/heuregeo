@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef } from "react";
 import * as fraisApi from "../services/api/fraisApi";
-import { getWeekNumber } from "../utils/dateUtils";
+import { isSameWeek } from "../lib/weekPeriod";
 import type { FraisDivers } from "../types/entities";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -12,7 +12,7 @@ export interface UseFraisReturn {
   createFrais: (fraisData: Partial<FraisDivers>) => Promise<FraisDivers>;
   updateFrais: (id: string, fraisData: Partial<FraisDivers>) => Promise<FraisDivers>;
   deleteFrais: (id: string) => Promise<void>;
-  getFraisByWeek: (weekNumber: number, patronId?: string | null) => FraisDivers[];
+  getFraisByWeek: (weekNumber: number, patronId: string | null, year: number) => FraisDivers[];
   getTotalFrais: (fraisList?: FraisDivers[]) => number;
   getFraisByPatron: (patronId?: string | null) => FraisDivers[];
 }
@@ -139,18 +139,14 @@ export const useFrais = (onError?: (msg: string) => void): UseFraisReturn => {
   );
 
   const getFraisByWeek = useCallback(
-    (weekNumber: number, patronId: string | null = null): FraisDivers[] => {
+    (weekNumber: number, patronId: string | null, year: number): FraisDivers[] => {
       if (!weekNumber) return [];
 
       const fraisArray = Array.isArray(fraisDivers) ? fraisDivers : [];
 
       let filtered = fraisArray.filter((f) => {
         if (!f?.date_frais) return false;
-        try {
-          return getWeekNumber(new Date(f.date_frais)) === weekNumber;
-        } catch {
-          return false;
-        }
+        return isSameWeek(new Date(f.date_frais), { week: weekNumber, year });
       });
 
       if (patronId) {

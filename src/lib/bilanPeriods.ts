@@ -1,5 +1,6 @@
 import { PERIOD_TYPES } from "../constants/bilanPeriods";
-import { getWeekNumber, getWeekStartDate, isValidDateIso } from "../utils/dateUtils";
+import { getWeekStartDate, isValidDateIso } from "../utils/dateUtils";
+import { dateToWeekIndex, formatWeekName, indexToWeek, parseWeekValue, weekToIndex, weekToValue } from "./weekPeriod";
 import type { Mission } from "../types/entities";
 import type { BilanGroupedRow } from "../types/bilan";
 
@@ -9,8 +10,8 @@ type WeeklyPaymentSnapshot = {
   resteAPercevoir: number;
 };
 
-function buildMonthPaymentMeta(weekNum: number, weeklyPaymentStatus?: Map<number, WeeklyPaymentSnapshot>) {
-  const payment = weeklyPaymentStatus?.get(weekNum);
+function buildMonthPaymentMeta(weekIndex: number, weeklyPaymentStatus?: Map<number, WeeklyPaymentSnapshot>) {
+  const payment = weeklyPaymentStatus?.get(weekIndex);
   if (!payment) {
     return {
       paymentStatus: "unknown" as const,
@@ -32,9 +33,9 @@ function buildMonthPaymentMeta(weekNum: number, weeklyPaymentStatus?: Map<number
   };
 }
 
-function buildYearPaymentMeta(weekNumbers: number[], weeklyPaymentStatus?: Map<number, WeeklyPaymentSnapshot>) {
-  const knownWeeks = weekNumbers
-    .map((weekNum) => weeklyPaymentStatus?.get(weekNum))
+function buildYearPaymentMeta(weekIndexes: number[], weeklyPaymentStatus?: Map<number, WeeklyPaymentSnapshot>) {
+  const knownWeeks = weekIndexes
+    .map((weekIndex) => weeklyPaymentStatus?.get(weekIndex))
     .filter((payment): payment is WeeklyPaymentSnapshot => Boolean(payment));
 
   if (knownWeeks.length === 0) {
@@ -102,7 +103,10 @@ function getMissionIsoDate(mission: Mission): string | null {
 export function computePeriodeIndex(type: string, value: string | number): number {
   const v = value?.toString?.() ?? "";
   if (!v) return 0;
-  if (type === PERIOD_TYPES.SEMAINE) return parseInt(v, 10) || 0;
+  if (type === PERIOD_TYPES.SEMAINE) {
+    const week = parseWeekValue(v);
+    return week ? weekToIndex(week) : 0;
+  }
   if (type === PERIOD_TYPES.ANNEE) return parseInt(v, 10) || 0;
   if (type === PERIOD_TYPES.MOIS) return parseInt(v.replace("-", ""), 10) || 0;
   return 0;
@@ -111,7 +115,10 @@ export function computePeriodeIndex(type: string, value: string | number): numbe
 export function formatPeriodLabel(periodType: string, val: string | number): string {
   if (!val) return "";
   const sVal = val.toString();
-  if (periodType === PERIOD_TYPES.SEMAINE) return `Semaine ${sVal}`;
+  if (periodType === PERIOD_TYPES.SEMAINE) {
+    const week = parseWeekValue(sVal);
+    return `Semaine ${week ? formatWeekName(week) : sVal}`;
+  }
   if (periodType === PERIOD_TYPES.MOIS && isValidMonthValue(sVal)) {
     const [y, m] = sVal.split("-");
     return new Date(Number(y), Number(m) - 1)
@@ -152,9 +159,9 @@ export function computePeriodDates(
   periodValue: string
 ): { debutPeriode: string; finPeriode: string } {
   if (periodType === PERIOD_TYPES.SEMAINE) {
-    const weekNum = parseInt(periodValue, 10);
-    const year = new Date().getFullYear();
-    const debutPeriode = getWeekStartDate(weekNum, year);
+    const parsed = parseWeekValue(periodValue);
+    if (!parsed) return { debutPeriode: "", finPeriode: "" };
+    const debutPeriode = getWeekStartDate(parsed.week, parsed.year);
     const fin = new Date(debutPeriode);
     fin.setDate(fin.getDate() + 6);
     return { debutPeriode, finPeriode: fin.toISOString().split("T")[0] };
@@ -165,7 +172,7 @@ export function computePeriodDates(
     }
     const debutPeriode = `${periodValue}-01`;
     const [year, month] = periodValue.split("-").map(Number);
-    return { debutPeriode, finPeriode: new Date(year, month, 0).toISOString().split("T")[0] };
+    return { debutPeriode, finPeriode: new Date(Date.UTC(year, month, 0)).toISOString().split("T")[0] };
   }
   return { debutPeriode: `${periodValue}-01-01`, finPeriode: `${periodValue}-12-31` };
 }
@@ -179,26 +186,26 @@ export function buildGroupedData(
   weeklyPaymentStatus?: Map<number, WeeklyPaymentSnapshot>,
 ): BilanGroupedRow[] {
   if (periodType === PERIOD_TYPES.MOIS && missions.length > 0) {
-    const weekMap = new Map<number, { wn: number; h: number; e: number; missions: Mission[] }>();
+    const weekMap = new Map<number, { weekIndex: number; h: number; e: number; missions: Mission[] }>();
     missions.forEach((m) => {
       const missionDate = getMissionIsoDate(m);
       if (!missionDate) return;
-      const wn = getWeekNumber(new Date(missionDate));
-      if (!weekMap.has(wn)) weekMap.set(wn, { wn, h: 0, e: 0, missions: [] });
-      const w = weekMap.get(wn)!;
+      const weekIndex = dateToWeekIndex(new Date(missionDate));
+      if (!weekMap.has(weekIndex)) weekMap.set(weekIndex, { weekIndex, h: 0, e: 0, missions: [] });
+      const w = weekMap.get(weekIndex)!;
       w.h += m.duree || 0;
       w.e += m.montant || 0;
       w.missions.push(m);
     });
     return Array.from(weekMap.values())
-      .sort((a, b) => a.wn - b.wn)
-      .map(({ wn, h, e, missions: ms }) => ({
-        label: `Semaine ${wn}`,
-        periodValue: String(wn),
+      .sort((a, b) => a.weekIndex - b.weekIndex)
+      .map(({ weekIndex, h, e, missions: ms }) => ({
+        label: `Semaine ${formatWeekName(indexToWeek(weekIndex))}`,
+        periodValue: weekToValue(indexToWeek(weekIndex)),
         h,
         e,
         missions: ms,
-        ...buildMonthPaymentMeta(wn, weeklyPaymentStatus),
+        ...buildMonthPaymentMeta(weekIndex, weeklyPaymentStatus),
       }));
   }
   if (periodType === PERIOD_TYPES.ANNEE && missions.length > 0) {
@@ -216,21 +223,22 @@ export function buildGroupedData(
     return Array.from(monthMap.values())
       .sort((a, b) => a.key.localeCompare(b.key))
       .map(({ key, h, e, missions: ms }) => {
-        const weekNumbers = Array.from(
+        const weekIndexes = Array.from(
           new Set(
             ms
               .map((mission) => getMissionIsoDate(mission))
               .filter((missionDate): missionDate is string => Boolean(missionDate))
-              .map((missionDate) => getWeekNumber(new Date(missionDate))),
+              .map((missionDate) => dateToWeekIndex(new Date(missionDate))),
           ),
         ).sort((a, b) => a - b);
-        const paymentMeta = buildYearPaymentMeta(weekNumbers, weeklyPaymentStatus);
+        const paymentMeta = buildYearPaymentMeta(weekIndexes, weeklyPaymentStatus);
+        const childPeriodValues = weekIndexes.map((weekIndex) => weekToValue(indexToWeek(weekIndex)));
         const [yr, mn] = key.split("-");
         if (!isValidMonthValue(key)) {
           return {
             label: key,
             periodValue: key,
-            childPeriodValues: weekNumbers.map(String),
+            childPeriodValues,
             h,
             e,
             missions: ms,
@@ -243,7 +251,7 @@ export function buildGroupedData(
         return {
           label,
           periodValue: key,
-          childPeriodValues: weekNumbers.map(String),
+          childPeriodValues,
           h,
           e,
           missions: ms,

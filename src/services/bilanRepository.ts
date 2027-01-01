@@ -129,15 +129,15 @@ export async function upsertFraisKmRows(rows: FraisKmRow[]): Promise<void> {
   if (error) throw error;
 }
 
-export async function fetchWeeklyAcompteMetrics({ patronId, weekNum, debutPeriode, finPeriode }: { patronId: string; weekNum: number; debutPeriode: string; finPeriode: string }): Promise<WeeklyAcompteMetrics> {
+export async function fetchWeeklyAcompteMetrics({ patronId, periodeIndex, debutPeriode, finPeriode }: { patronId: string; periodeIndex: number; debutPeriode: string; finPeriode: string }): Promise<WeeklyAcompteMetrics> {
   const periodStartIso = new Date(`${debutPeriode}T00:00:00`).toISOString();
   const periodEndExclusive = new Date(`${finPeriode}T00:00:00`);
   periodEndExclusive.setDate(periodEndExclusive.getDate() + 1);
 
   const [allocsCetteSemaineRes, allocsJusquaRes, allocsAvantRes, allocsCreatedInPeriodRes, acomptesCumulesRes, acomptesPeriodeRes] = await Promise.all([
-    supabase.from("acompte_allocations").select("amount, acomptes(date_acompte)").eq("patron_id", patronId).eq("periode_index", weekNum),
-    supabase.from("acompte_allocations").select("amount").eq("patron_id", patronId).lte("periode_index", weekNum),
-    supabase.from("acompte_allocations").select("amount").eq("patron_id", patronId).lt("periode_index", weekNum),
+    supabase.from("acompte_allocations").select("amount, acomptes(date_acompte)").eq("patron_id", patronId).eq("periode_index", periodeIndex),
+    supabase.from("acompte_allocations").select("amount").eq("patron_id", patronId).lte("periode_index", periodeIndex),
+    supabase.from("acompte_allocations").select("amount").eq("patron_id", patronId).lt("periode_index", periodeIndex),
     supabase.from("acompte_allocations").select("amount, created_at").eq("patron_id", patronId).gte("created_at", periodStartIso).lt("created_at", periodEndExclusive.toISOString()),
     supabase.from("acomptes").select("montant").eq("patron_id", patronId).lte("date_acompte", finPeriode),
     supabase.from("acomptes").select("montant").eq("patron_id", patronId).gte("date_acompte", debutPeriode).lte("date_acompte", finPeriode),

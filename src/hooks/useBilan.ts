@@ -6,6 +6,7 @@ import { buildAllocByPatronWeek, buildAllocByWeek, normalizeHistoriqueRows, spli
 import { PERIOD_TYPES } from "../constants/bilanPeriods";
 import { computePeriodeIndex, computePeriodDates, buildGroupedData } from "../lib/bilanPeriods";
 import { logBilanError } from "../utils/bilanLogger";
+import { parseWeekValue } from "../lib/weekPeriod";
 import { getWeekAndYear } from "../utils/dateUtils";
 import type { Mission, FraisDivers } from "../types/entities";
 import type { HistoriqueData } from "./useHistorique";
@@ -189,11 +190,13 @@ export function useBilan({
           : totalMissions;
 
         let fraisFiltres: FraisDivers[] = [];
-        if (bilanPeriodType === PERIOD_TYPES.SEMAINE) {
-          fraisFiltres = getFraisByWeek(parseInt(bilanPeriodValue, 10), runPatronId);
+        const selectedWeek = bilanPeriodType === PERIOD_TYPES.SEMAINE ? parseWeekValue(bilanPeriodValue) : null;
+        if (selectedWeek) {
+          fraisFiltres = getFraisByWeek(selectedWeek.week, runPatronId, selectedWeek.year);
         }
         const totalFrais = getTotalFrais(fraisFiltres);
         const { debutPeriode, finPeriode } = computePeriodDates(bilanPeriodType, bilanPeriodValue);
+        const periodeIndex = computePeriodeIndex(bilanPeriodType, bilanPeriodValue);
         const caBrutPeriode = (contract.source.isPro && !isPreActivationWeek ? surplusGrossAmount : totalMissions) + totalFrais;
 
         if (caBrutPeriode === 0 && filtered.length === 0) {
@@ -203,7 +206,7 @@ export function useBilan({
 
         let impayePrecedent = 0;
         if (bilanPeriodType === PERIOD_TYPES.SEMAINE) {
-          impayePrecedent = await db.getImpayePrecedent(parseInt(bilanPeriodValue, 10), runPatronId);
+          impayePrecedent = await db.getImpayePrecedent(periodeIndex, runPatronId);
         }
 
         let weeklyPaymentStatus: Map<number, { paye: boolean; datePaiement: string | null; resteAPercevoir: number }> | undefined;
@@ -237,8 +240,7 @@ export function useBilan({
         let acomptesDansPeriodeCalc = acomptesDansPeriode;
 
         if (bilanPeriodType === PERIOD_TYPES.SEMAINE && !readOnly) {
-          const weekNum = parseInt(bilanPeriodValue, 10);
-          const metrics = await fetchWeeklyAcompteMetrics({ patronId: pId, weekNum, debutPeriode, finPeriode });
+          const metrics = await fetchWeeklyAcompteMetrics({ patronId: pId, periodeIndex, debutPeriode, finPeriode });
           const { allocCetteSemaine, totalAlloueJusqua, totalAlloueAvant,
             acompteConsommePeriode: acp, acomptesCumules, acomptesDansPeriode: adp } = metrics;
           allocAcompteDates = metrics.allocAcompteDates;
@@ -321,7 +323,6 @@ export function useBilan({
           },
         };
 
-        const periodeIndex = computePeriodeIndex(bilanPeriodType, bilanPeriodValue);
         const isPaid = computeStatutPaye(statutPaye);
         const isSolde = computeStatutSolde(resteCettePeriode);
         content.isSolde = isSolde;
