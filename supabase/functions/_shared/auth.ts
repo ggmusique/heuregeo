@@ -24,7 +24,9 @@ export interface AuthResult {
 /**
  * Liste des origines autorisées pour l'application.
  * Lue depuis la variable d'environnement ALLOWED_APP_ORIGINS (séparées par des
- * virgules), avec fallback sur les valeurs de production connues.
+ * virgules), avec repli sur l'origine de production actuelle et le développement local.
+ * Les domaines heuregeo.com et heuregeo.vercel.app ne sont pas dans ce repli :
+ * ils ne servent pas l'application.
  * Réutilisée à la fois par le CORS et par validateOrigin().
  */
 export function getAllowedOrigins(): string[] {
@@ -34,9 +36,6 @@ export function getAllowedOrigins(): string[] {
   }
   return [
     "https://heuregeov4-6.vercel.app",
-    "https://heuregeo.vercel.app",
-    "https://www.heuregeo.com",
-    "https://heuregeo.com",
     "http://localhost:5173",
     "http://localhost:4173",
   ];
@@ -197,7 +196,7 @@ export function validateOrigin(url: unknown, req?: Request): asserts url is stri
 
   // Comparaison stricte sur l'origine (scheme + host + port) via URL API.
   // startsWith() serait vulnérable à l'usurpation de domaine :
-  //   "https://heuregeo.vercel.app.evil.com".startsWith("https://heuregeo.vercel.app") → true (faux positif)
+  //   "https://heuregeov4-6.vercel.app.evil.com".startsWith("https://heuregeov4-6.vercel.app") → true (faux positif)
   let parsedUrl: URL;
   try {
     parsedUrl = new URL(url);
