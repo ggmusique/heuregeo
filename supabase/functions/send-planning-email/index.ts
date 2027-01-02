@@ -20,6 +20,7 @@ import {
   validateOrigin,
   validateNonEmpty,
 } from "../_shared/auth.ts";
+import { escapeHtml } from "../_shared/escapeHtml.ts";
 import { checkRateLimit, extractIpAddress, RATE_LIMITS } from "../_shared/rateLimit.ts";
 import { logger } from "../_shared/monitoring.ts";
 
@@ -120,7 +121,7 @@ serve(async (req: Request) => {
     await transporter.sendMail({
       from: `HeurGeo <${gmailUser}>`,
       to: patron_email as string,
-      subject: `Nouveau planning soumis par ${employe_nom}`,
+      subject: `Nouveau planning soumis par ${String(employe_nom).replace(/[\r\n]+/g, " ")}`,
       html: buildEmailHtml({
         employe_nom: employe_nom as string,
         semaine: semaine as string,
@@ -155,6 +156,9 @@ function buildEmailHtml({
   semaine: string;
   planning_url: string;
 }): string {
+  const safeName = escapeHtml(employe_nom || "");
+  const safeWeek = escapeHtml(semaine || "");
+  const safeUrl = escapeHtml(planning_url || "");
   return `<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -174,11 +178,11 @@ function buildEmailHtml({
     </h2>
 
     <p style="color:#94a3b8;font-size:14px;line-height:1.6;margin:0 0 8px;">
-      <strong style="color:#e2e8f0;">${employe_nom}</strong> a soumis son planning pour la semaine :
+      <strong style="color:#e2e8f0;">${safeName}</strong> a soumis son planning pour la semaine :
     </p>
 
     <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px 16px;margin:16px 0;">
-      <p style="margin:0;font-size:15px;font-weight:700;color:#a78bfa;">📅 ${semaine}</p>
+      <p style="margin:0;font-size:15px;font-weight:700;color:#a78bfa;">📅 ${safeWeek}</p>
     </div>
 
     <p style="color:#94a3b8;font-size:14px;line-height:1.6;margin:0 0 24px;">
@@ -186,14 +190,14 @@ function buildEmailHtml({
     </p>
 
     <div style="text-align:center;margin:24px 0;">
-      <a href="${planning_url}"
+      <a href="${safeUrl}"
          style="display:inline-block;padding:14px 32px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:white;text-decoration:none;border-radius:12px;font-weight:700;font-size:14px;letter-spacing:0.5px;">
         Voir le planning →
       </a>
     </div>
 
     <p style="color:#475569;font-size:12px;margin:16px 0 0;text-align:center;">
-      Lien : <a href="${planning_url}" style="color:#6366f1;">${planning_url}</a>
+      Lien : <a href="${safeUrl}" style="color:#6366f1;">${safeUrl}</a>
     </p>
 
     <hr style="border:none;border-top:1px solid #334155;margin:24px 0 12px;">
