@@ -1,7 +1,8 @@
 // supabase/functions/delete-user/index.ts
 // Edge Function Supabase : suppression complète d'un compte utilisateur
-// Supprime le compte dans auth.users via le client admin (service_role),
-// ce qui cascade automatiquement sur la table profiles (FK ON DELETE CASCADE).
+// Supprime d'abord le compte auth.users. Les données du compte et le profil
+// partent ensuite par les clés étrangères. Le profil n'est plus effacé avant :
+// si la suppression auth échoue, le compte reste utilisable.
 // CORS restreint à la whitelist via corsHeaders(req) (plus de "*").
 // Déploiement : supabase functions deploy delete-user
 
@@ -54,18 +55,18 @@ serve(async (req: Request) => {
       return jsonError("Vous ne pouvez pas supprimer votre propre compte", 400, req);
     }
 
+    const { error: authError } = await adminClient.auth.admin.deleteUser(user_id);
+    if (authError) {
+      console.error("Erreur suppression auth.users:", authError.message);
+      return jsonError("Erreur lors de la suppression du compte", 500, req);
+    }
+
     const { error: deleteProfileError } = await adminClient
       .from("profiles")
       .delete()
       .eq("id", user_id);
     if (deleteProfileError) {
       console.error("Erreur suppression profiles:", deleteProfileError.message);
-      return jsonError("Erreur lors de la suppression du compte", 500, req);
-    }
-
-    const { error: authError } = await adminClient.auth.admin.deleteUser(user_id);
-    if (authError) {
-      console.error("Erreur suppression auth.users:", authError.message);
       return jsonError("Erreur lors de la suppression du compte", 500, req);
     }
 

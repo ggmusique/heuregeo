@@ -19,6 +19,7 @@ import {
   requireAuth,
   validateOrigin,
 } from "../_shared/auth.ts";
+import { escapeHtml } from "../_shared/escapeHtml.ts";
 import { checkRateLimit, extractIpAddress, RATE_LIMITS } from "../_shared/rateLimit.ts";
 import { logger } from "../_shared/monitoring.ts";
 
@@ -165,6 +166,9 @@ function buildEmailHtml({
   owner_nom: string;
   invite_url: string;
 }): string {
+  const safePatron = escapeHtml(patron_nom || "");
+  const safeOwner = escapeHtml(owner_nom || "");
+  const safeUrl = escapeHtml(invite_url || "");
   return `<!DOCTYPE html>
 <html lang="fr">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -174,25 +178,25 @@ function buildEmailHtml({
       <div style="display:inline-block;width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,#6366f1,#8b5cf6);line-height:56px;font-size:24px;text-align:center;">⏱</div>
       <h1 style="font-size:22px;font-weight:900;margin:12px 0 4px;letter-spacing:-0.5px;">HeurGeo</h1>
     </div>
-    <h2 style="font-size:16px;font-weight:700;margin:0 0 12px;">Bonjour ${patron_nom || ""},</h2>
+    <h2 style="font-size:16px;font-weight:700;margin:0 0 12px;">Bonjour ${safePatron},</h2>
     <p style="color:#94a3b8;font-size:14px;line-height:1.6;margin:0 0 16px;">
-      <strong style="color:#e2e8f0;">${owner_nom}</strong> vous invite à consulter vos heures et bilans sur <strong style="color:#e2e8f0;">HeurGeo</strong>.
+      <strong style="color:#e2e8f0;">${safeOwner}</strong> vous invite à consulter vos heures et bilans sur <strong style="color:#e2e8f0;">HeurGeo</strong>.
     </p>
     <p style="color:#94a3b8;font-size:14px;line-height:1.6;margin:0 0 24px;">
       Cliquez sur le bouton ci-dessous pour activer votre accès. Ce lien est valable <strong>7 jours</strong>.
     </p>
     <div style="text-align:center;margin:24px 0;">
-      <a href="${invite_url}"
+      <a href="${safeUrl}"
          style="display:inline-block;padding:14px 32px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:white;text-decoration:none;border-radius:12px;font-weight:700;font-size:14px;letter-spacing:0.5px;">
         Activer mon accès →
       </a>
     </div>
     <p style="color:#475569;font-size:12px;margin:16px 0 0;text-align:center;">
-      Lien : <a href="${invite_url}" style="color:#6366f1;">${invite_url}</a>
+      Lien : <a href="${safeUrl}" style="color:#6366f1;">${safeUrl}</a>
     </p>
     <hr style="border:none;border-top:1px solid #334155;margin:24px 0 12px;">
     <p style="color:#475569;font-size:11px;margin:0;text-align:center;">
-      Vous recevez cet email car ${owner_nom} vous a invité(e) via HeurGeo.
+      Vous recevez cet email car ${safeOwner} vous a invité(e) via HeurGeo.
     </p>
   </div>
 </body>

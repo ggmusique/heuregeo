@@ -1,4 +1,6 @@
 import React, { useMemo, useEffect, useRef, useState, useCallback } from "react";
+import Chart, { type ChartConfiguration } from "chart.js/auto";
+import { ChevronDown } from "lucide-react";
 import { getWeekAndYear } from "../../utils/dateUtils";
 import { dateToWeekIndex, indexToWeek } from "../../lib/weekPeriod";
 import { formatEuro, formatHeures } from "../../utils/formatters";
@@ -7,25 +9,9 @@ import { tokens } from "../../utils/designTokens";
 import { KPICard } from "./KPICard";
 import { computeKmForMissions as computeKmForMissionsUtil } from "../../utils/kmUtils";
 import { supabase } from "../../services/supabase";
-import { useDarkMode } from "../../contexts/DarkModeContext";
 import type { Mission, FraisDivers, Acompte, Patron, Client, Lieu, AgendaEvent } from "../../types/entities";
 import type { UserProfile } from "../../types/profile";
 import type { KmSettings } from "../../hooks/useKmDomicile";
-
-interface ChartDataset {
-  data: number[];
-  [key: string]: unknown;
-}
-interface ChartInstance {
-  data: { labels: string[]; datasets: ChartDataset[] };
-  update(mode?: string): void;
-  destroy(): void;
-}
-declare global {
-  interface Window {
-    Chart: new (ctx: CanvasRenderingContext2D, config: unknown) => ChartInstance;
-  }
-}
 
 interface PreviousWeekData {
   weekIndex: number;
@@ -86,9 +72,8 @@ export function DashboardPanel({
   agendaEvents = [],
   agendaEnabled: agendaEnabledProp,
 }: DashboardPanelProps) {
-  const { darkMode } = useDarkMode();
   const chartRef = useRef<HTMLCanvasElement | null>(null);
-  const chartInstance = useRef<ChartInstance | null>(null);
+  const chartInstance = useRef<Chart | null>(null);
 
   const [selectedPatronId, setSelectedPatronId] = useState<string | null>(null);
   const [barsReady, setBarsReady] = useState(false);
@@ -364,34 +349,13 @@ export function DashboardPanel({
   useEffect(() => {
     if (!chartRef.current) return;
 
-    const initChart = async () => {
-      if (!window.Chart) {
-        const existing = document.querySelector('script[src*="chart.js"]');
-        if (!existing) {
-          await new Promise((resolve, reject) => {
-            const s = document.createElement("script");
-            s.src = "https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js";
-            s.onload = resolve;
-            s.onerror = reject;
-            document.head.appendChild(s);
-          });
-        } else {
-          await new Promise<void>((resolve) => {
-            if (window.Chart) { resolve(); return; }
-            existing.addEventListener("load", () => resolve(), { once: true });
-          });
-        }
-      }
-
-      if (chartInstance.current) {
-        chartInstance.current.data.labels = chartData.labels;
-        chartInstance.current.data.datasets[0].data = chartData.caData;
-        chartInstance.current.data.datasets[1].data = chartData.fraisData;
-        chartInstance.current.update("active");
-        return;
-      }
-
-      const ctx = chartRef.current!.getContext("2d");
+    if (chartInstance.current) {
+      chartInstance.current.data.labels = chartData.labels;
+      chartInstance.current.data.datasets[0].data = chartData.caData;
+      chartInstance.current.data.datasets[1].data = chartData.fraisData;
+      chartInstance.current.update("active");
+    } else {
+      const ctx = chartRef.current.getContext("2d");
       if (!ctx) return;
       const caGradient = ctx.createLinearGradient(0, 0, 0, 400);
       caGradient.addColorStop(0, chartColors.indigo.gradient[0]);
@@ -401,7 +365,7 @@ export function DashboardPanel({
       fraisGradient.addColorStop(0, chartColors.amber.gradient[0]);
       fraisGradient.addColorStop(1, chartColors.amber.gradient[1]);
 
-      chartInstance.current = new window.Chart(ctx, {
+      chartInstance.current = new Chart(ctx, {
         type: "bar",
         data: {
           labels: chartData.labels,
@@ -428,16 +392,17 @@ export function DashboardPanel({
         },
         options: {
           ...chartOptions,
-          onHover: (e: { native: { target: HTMLElement } | null }, activeElements: unknown[]) => {
-            if (e.native?.target) e.native.target.style.cursor = activeElements.length > 0 ? "pointer" : "default";
+          onHover: (event, activeElements) => {
+            const target = event.native?.target;
+            if (target instanceof HTMLElement) {
+              target.style.cursor = activeElements.length > 0 ? "pointer" : "default";
+            }
           },
-        },
+        } as ChartConfiguration<"bar">["options"],
       });
 
       setChartLoaded(true);
-    };
-
-    initChart();
+    }
 
     return () => {
       if (chartInstance.current) {
@@ -457,7 +422,16 @@ export function DashboardPanel({
     patrons.forEach((p, i) => {
       map[p.id] =
         p.couleur ||
-        ["#8B5CF6", "#10B981", "#F59E0B", "#06B6D4", "#F472B6", "#EF4444", "#3B82F6", "#84CC16"][i % 8];
+        [
+          "var(--color-accent-violet)",
+          "var(--color-accent-green)",
+          "var(--color-accent-amber)",
+          "var(--color-accent-cyan)",
+          "var(--color-accent-fuchsia)",
+          "var(--color-accent-red)",
+          "var(--color-accent-orange)",
+          "var(--color-primary)",
+        ][i % 8];
     });
     return map;
   }, [patrons]);
@@ -534,39 +508,49 @@ export function DashboardPanel({
             Patron
           </span>
 
-          <select
-            value={selectedPatronId || ""}
-            onChange={(e) => setSelectedPatronId(e.target.value || null)}
-            style={{
-              fontFamily: "'Syne', sans-serif",
-              fontSize: "16px",
-              fontWeight: 600,
-              color: selectedPatronId ? "var(--color-primary)" : "var(--color-text)",
-              background: "var(--color-bg-input)",
-              border: `1px solid ${selectedPatronId ? "var(--color-border-primary)" : "var(--color-border)"}`,
-
-              borderRadius: "12px",
-              padding: "8px 36px 8px 14px",
-              cursor: "pointer",
-              outline: "none",
-              appearance: "none",
-              backgroundImage:
-                "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(212,175,55,0.6)' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")",
-              backgroundRepeat: "no-repeat",
-              backgroundPosition: "right 12px center",
-              transition: "border-color 0.2s, color 0.2s",
-              minWidth: "180px",
-            }}
-          >
-            <option value="" style={{ background: "var(--color-bg)", color: "var(--color-text)" }}>
-              Tous les patrons
-            </option>
-            {patrons.map((p) => (
-              <option key={p.id} value={p.id} style={{ background: "var(--color-bg)", color: "var(--color-text)" }}>
-                {p.nom}
+          <div style={{ position: "relative", minWidth: "180px" }}>
+            <select
+              value={selectedPatronId || ""}
+              onChange={(e) => setSelectedPatronId(e.target.value || null)}
+              style={{
+                fontFamily: "'Syne', sans-serif",
+                fontSize: "16px",
+                fontWeight: 600,
+                color: selectedPatronId ? "var(--color-primary)" : "var(--color-text)",
+                background: "var(--color-bg-input)",
+                border: `1px solid ${selectedPatronId ? "var(--color-border-primary)" : "var(--color-border)"}`,
+                borderRadius: "12px",
+                padding: "8px 36px 8px 14px",
+                cursor: "pointer",
+                outline: "none",
+                appearance: "none",
+                transition: "border-color 0.2s, color 0.2s",
+                minWidth: "180px",
+                width: "100%",
+              }}
+            >
+              <option value="" style={{ background: "var(--color-bg)", color: "var(--color-text)" }}>
+                Tous les patrons
               </option>
-            ))}
-          </select>
+              {patrons.map((p) => (
+                <option key={p.id} value={p.id} style={{ background: "var(--color-bg)", color: "var(--color-text)" }}>
+                  {p.nom}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                right: "12px",
+                top: "50%",
+                transform: "translateY(-50%)",
+                color: "var(--color-text-muted)",
+                pointerEvents: "none",
+              }}
+            />
+          </div>
         </div>
       )}
 
