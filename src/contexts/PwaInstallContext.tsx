@@ -112,6 +112,10 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
         writeInstallInstalled(window.localStorage);
         setInstalled(true);
         setForceOpen(false);
+      } else if (detected === false && isAndroidDevice(navigator.userAgent || "")) {
+        // Desktop Chrome < 140 returns [] even when the PWA is installed; only Android is reliable.
+        clearInstallInstalled(window.localStorage);
+        setInstalled(false);
       }
       setRelatedAppsChecked(true);
     });
